@@ -1,0 +1,8 @@
+# macOS 系统文件
+.DS_Store
+
+# 本地工具数据
+.codebuddy/
+
+# 旧版本快照压缩包
+*.zip

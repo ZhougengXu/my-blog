@@ -1,0 +1,216 @@
+/* 基础工具：数学、输入、音效 */
+(function () {
+  const G = (window.G = window.G || {});
+  const TAU = Math.PI * 2;
+
+  G.TAU = TAU;
+  G.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  G.lerp = (a, b, t) => a + (b - a) * t;
+  G.rand = (a, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+  G.randInt = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+  G.pick = (arr) => arr[(Math.random() * arr.length) | 0];
+  G.chance = (p) => Math.random() < p;
+  G.dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+  G.comma = (n) => Math.round(n).toLocaleString('en-US');
+
+  G.angDiff = (a, b) => {
+    let d = (b - a + Math.PI) % TAU;
+    if (d < 0) d += TAU;
+    return d - Math.PI;
+  };
+  G.approach = (cur, target, step) =>
+    cur < target ? Math.min(cur + step, target) : Math.max(cur - step, target);
+
+  /** 把一个角度平滑地转向另一个角度 */
+  G.turnTo = (cur, target, step) => {
+    const d = G.angDiff(cur, target);
+    return cur + G.clamp(d, -step, step);
+  };
+
+  G.timeText = (s) => {
+    s = Math.max(0, Math.floor(s));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
+
+  /* ---------------- 输入 ---------------- */
+  const Input = (G.Input = {
+    keys: Object.create(null),
+    pressed: Object.create(null),
+    mouse: { x: 240, y: 135, down: false, rdown: false, inside: false },
+
+    attach(canvas) {
+      const toLocal = (e) => {
+        const r = canvas.getBoundingClientRect();
+        this.mouse.x = ((e.clientX - r.left) / r.width) * canvas.width;
+        this.mouse.y = ((e.clientY - r.top) / r.height) * canvas.height;
+      };
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) {
+          this.keys[e.code] = true;
+          return;
+        }
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+        this.keys[e.code] = true;
+        this.pressed[e.code] = true;
+      });
+      window.addEventListener('keyup', (e) => {
+        this.keys[e.code] = false;
+      });
+      window.addEventListener('blur', () => {
+        this.keys = Object.create(null);
+        this.mouse.down = false;
+      });
+      canvas.addEventListener('mousemove', toLocal);
+      canvas.addEventListener('mousedown', (e) => {
+        toLocal(e);
+        this.mouse.inside = true;
+        if (e.button === 0) this.mouse.down = true;
+        if (e.button === 2) this.mouse.rdown = true;
+      });
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) this.mouse.down = false;
+        if (e.button === 2) this.mouse.rdown = false;
+      });
+      canvas.addEventListener('mouseleave', () => {
+        this.mouse.inside = false;
+        this.mouse.down = false;
+      });
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    },
+
+    down(code) {
+      return !!this.keys[code];
+    },
+    hit(code) {
+      return !!this.pressed[code];
+    },
+    endFrame() {
+      this.pressed = Object.create(null);
+    },
+  });
+
+  /* ---------------- 音效 ---------------- */
+  const Sfx = (G.Sfx = {
+    ac: null,
+    muted: false,
+    master: null,
+    noiseBuf: null,
+
+    init() {
+      if (this.ac) {
+        if (this.ac.state === 'suspended') this.ac.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ac = new AC();
+      this.master = this.ac.createGain();
+      this.master.gain.value = 0.32;
+      this.master.connect(this.ac.destination);
+      const len = this.ac.sampleRate * 0.5;
+      const buf = this.ac.createBuffer(1, len, this.ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      this.noiseBuf = buf;
+    },
+
+    tone(freq, dur, type = 'square', vol = 0.2, slide = 0) {
+      if (!this.ac || this.muted) return;
+      const t = this.ac.currentTime;
+      const o = this.ac.createOscillator();
+      const g = this.ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    },
+
+    noise(dur, vol = 0.2, freq = 1400, q = 1) {
+      if (!this.ac || this.muted) return;
+      const t = this.ac.currentTime;
+      const s = this.ac.createBufferSource();
+      s.buffer = this.noiseBuf;
+      const f = this.ac.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = freq;
+      f.Q.value = q;
+      const g = this.ac.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f);
+      f.connect(g);
+      g.connect(this.master);
+      s.start(t);
+      s.stop(t + dur);
+    },
+
+    play(name) {
+      if (!this.ac || this.muted) return;
+      switch (name) {
+        case 'shoot':
+          this.tone(880, 0.07, 'square', 0.07, -420);
+          break;
+        case 'bow':
+          this.tone(520, 0.1, 'triangle', 0.08, 260);
+          break;
+        case 'slash':
+          this.noise(0.13, 0.16, 2600, 0.8);
+          break;
+        case 'heavy':
+          this.noise(0.18, 0.2, 900, 0.7);
+          this.tone(120, 0.16, 'square', 0.1, -60);
+          break;
+        case 'magic':
+          this.tone(660, 0.16, 'sine', 0.12, 420);
+          this.tone(990, 0.1, 'sine', 0.05, 340);
+          break;
+        case 'hit':
+          this.noise(0.07, 0.14, 1800, 1.2);
+          this.tone(220, 0.05, 'square', 0.05, -80);
+          break;
+        case 'kill':
+          this.noise(0.16, 0.16, 700, 0.8);
+          this.tone(160, 0.12, 'sawtooth', 0.06, -70);
+          break;
+        case 'hurt':
+          this.tone(180, 0.2, 'sawtooth', 0.16, -100);
+          this.noise(0.12, 0.14, 500, 0.7);
+          break;
+        case 'dash':
+          this.noise(0.16, 0.12, 900, 1.4);
+          this.tone(320, 0.12, 'sine', 0.07, 380);
+          break;
+        case 'levelup':
+          [523, 659, 784, 1046].forEach((f, i) =>
+            setTimeout(() => this.tone(f, 0.22, 'triangle', 0.13), i * 80)
+          );
+          break;
+        case 'boss':
+          this.tone(70, 0.9, 'sawtooth', 0.2, -30);
+          this.noise(0.9, 0.16, 260, 0.6);
+          break;
+        case 'clear':
+          [440, 554, 659, 880].forEach((f, i) =>
+            setTimeout(() => this.tone(f, 0.25, 'triangle', 0.12), i * 110)
+          );
+          break;
+        case 'select':
+          this.tone(640, 0.05, 'square', 0.06);
+          break;
+        case 'deny':
+          this.tone(160, 0.12, 'square', 0.07, -40);
+          break;
+        case 'explode':
+          this.noise(0.35, 0.22, 320, 0.5);
+          this.tone(90, 0.3, 'sawtooth', 0.12, -50);
+          break;
+      }
+    },
+  });
+})();

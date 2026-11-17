@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>教学楼地牢 · 午夜突围</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="shell">
+    <canvas id="game" width="480" height="270"></canvas>
+    <div id="vignette"></div>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="vitals">
+          <div class="vrow">
+            <span class="vk">生命</span>
+            <div class="vbar hp"><i id="hpFill"></i><em id="hpTrail"></em></div>
+            <b id="hpTxt">100/100</b>
+          </div>
+          <div class="vrow">
+            <span class="vk">能量</span>
+            <div class="vbar en"><i id="enFill"></i></div>
+            <b id="enTxt">60/100</b>
+          </div>
+          <div class="vrow small">
+            <span class="vk" id="lvTxt">Lv.1</span>
+            <div class="vbar xp"><i id="xpFill"></i></div>
+            <b id="xpTxt">0/26</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-mid">
+        <div id="stageName">一层 · 走廊</div>
+        <div id="questTxt">清除小怪 0/10</div>
+        <div id="bossBar" class="hidden">
+          <div class="bname"><span id="bossName">恶龙</span><b id="bossHpTxt">640/640</b></div>
+          <div class="btrack"><i id="bossFill"></i></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="chip gold"><span>金币</span><b id="goldTxt">0</b></div>
+        <div class="chip"><span>击杀</span><b id="killTxt">0</b></div>
+        <div class="chip"><span>用时</span><b id="timeTxt">00:00</b></div>
+        <div class="hud-btns">
+          <button id="btnMute" class="ic" title="静音 (M)">♪</button>
+          <button id="btnPause" class="ic" title="暂停 (P)">II</button>
+        </div>
+      </div>
+
+      <div class="hud-skills">
+        <div class="slot" id="slotQ">
+          <div class="key">Q</div>
+          <div class="sinfo"><b id="sk1Name">治疗术</b><span id="sk1Cost">消耗 30</span></div>
+          <div class="cd" id="sk1Cd"></div>
+        </div>
+        <div class="slot" id="slotE">
+          <div class="key">E</div>
+          <div class="sinfo"><b id="sk2Name">箭雨</b><span id="sk2Cost">消耗 20</span></div>
+          <div class="cd" id="sk2Cd"></div>
+        </div>
+        <div class="slot" id="slotSpace">
+          <div class="key">空格</div>
+          <div class="sinfo"><b>冲刺</b><span>大位移 · 无敌</span></div>
+          <div class="cd" id="sk3Cd"></div>
+        </div>
+        <div class="hint" id="hintTxt">WASD 移动 · 左键攻击 · 鼠标瞄准</div>
+      </div>
+
+      <!-- 职业被动常驻面板：随时查看特点与等级 -->
+      <div class="passive-hud" id="passiveHud"></div>
+    </div>
+
+    <!-- ================= SCREENS ================= -->
+    <div id="screens">
+
+      <!-- 主菜单 -->
+      <section class="screen" id="s-menu">
+        <div class="panel menu-panel">
+          <div class="brand">
+            <div class="brand-tag">俯视角像素地牢 · 校园异变</div>
+            <h1>教学楼地牢</h1>
+            <div class="brand-sub">MIDNIGHT RAID · SCHOOL DUNGEON</div>
+          </div>
+          <p class="lead">午夜的教学楼不再属于人类。选一件趁手的兵器，穿过走廊、教室与食堂，把盘踞在楼里的怪物与首领一并清扫。</p>
+          <div class="hero-bar">
+            <canvas id="heroPortrait" width="44" height="44"></canvas>
+            <div class="hero-meta">
+              <div class="hero-name">银发剑士 <em>SILVER VANGUARD</em></div>
+              <div class="hero-desc">持剑闯入深夜教学楼的转学生。近战挥砍时，剑刃逐帧扫过敌人才会命中；空挥只有动作与风声。</div>
+            </div>
+          </div>
+          <div class="menu-best">历史最佳：<b id="menuBest">暂无记录</b></div>
+
+          <div class="sect-title"><span>选择武器</span><i></i></div>
+          <div class="weapons" id="weaponList">
+            <button class="wcard" data-weapon="bow">
+              <canvas class="wprev" width="88" height="52"></canvas>
+              <div class="wbody">
+                <div class="wname">弓箭 <em>BOW</em></div>
+                <div class="wtags"><span>远程</span><span>灵活</span></div>
+                <p>射速快、单发较低，靠走位拉开距离慢慢磨。</p>
+              </div>
+            </button>
+            <button class="wcard" data-weapon="sword">
+              <canvas class="wprev" width="88" height="52"></canvas>
+              <div class="wbody">
+                <div class="wname">刀剑 <em>SWORD</em></div>
+                <div class="wtags"><span>近战</span><span>均衡</span></div>
+                <p>挥砍轨迹逐帧判定，剑刃扫过敌人才造成伤害，攻速稳定。</p>
+              </div>
+            </button>
+            <button class="wcard" data-weapon="axe">
+              <canvas class="wprev" width="88" height="52"></canvas>
+              <div class="wbody">
+                <div class="wname">斧头 <em>AXE</em></div>
+                <div class="wtags"><span>近战</span><span>重击</span></div>
+                <p>重劈弧度大、击退强，斧刃扫过敌人才造成伤害。</p>
+              </div>
+            </button>
+            <button class="wcard" data-weapon="staff">
+              <canvas class="wprev" width="88" height="52"></canvas>
+              <div class="wbody">
+                <div class="wname">法杖 <em>STAFF</em></div>
+                <div class="wtags"><span>远程</span><span>溅射</span></div>
+                <p>发射会爆炸的奥术球，命中群怪时收益最高。</p>
+              </div>
+            </button>
+          </div>
+
+          <div class="menu-foot">
+            <div class="keys-line"><b>WASD</b> 移动 · <b>鼠标</b> 瞄准 · <b>左键</b> 攻击 · <b>空格</b> 冲刺 · <b>Q</b> 主技能 · <b>E</b> 副技能 · <b>P</b> 暂停</div>
+            <div class="btns">
+              <button class="btn ghost" id="btnBoard">历史战绩</button>
+              <button class="btn ghost" id="btnHowto">操作与规则</button>
+              <button class="btn primary" id="btnStart">进入教学楼</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 操作说明 -->
+      <section class="screen hidden" id="s-howto">
+        <div class="panel doc-panel">
+          <div class="doc-head">
+            <h2>操作与规则</h2>
+            <span class="badge">操作手册</span>
+          </div>
+          <div class="doc-grid">
+            <div class="doc-col">
+              <h3>操控</h3>
+              <ul class="kv">
+                <li><b>W A S D</b><span>八向移动，斜向不会加速</span></li>
+                <li><b>鼠标 / 左键</b><span>瞄准并攻击，按住左键连续攻击</span></li>
+                <li><b>空格</b><span>朝瞄准方向大位移冲刺，冲刺瞬间无敌</span></li>
+                <li><b>Q / E</b><span>主技能与武器专属副技能，消耗能量</span></li>
+                <li><b>P / Esc</b><span>暂停游戏</span></li>
+              </ul>
+            </div>
+            <div class="doc-col">
+              <h3>战斗</h3>
+              <ul class="kv">
+                <li><b>近战挥砍</b><span>剑刃逐帧扫过敌人才会命中并触发打击反馈，空挥只有动作与音效</span></li>
+                <li><b>血量</b><span>每个敌人都显示头顶血条与伤害数字</span></li>
+                <li><b>能量</b><span>技能使用消耗能量；能量自然回复较慢（约为原速的三分之一），击杀怪物可额外回复</span></li>
+                <li><b>金币</b><span>击杀怪物掉落金币，楼层越深收益越高；首领召唤的援兵没有收益</span></li>
+                <li><b>技能商店</b><span>过关后可用金币购买新技能或升级技能（每级效果 +15%，上限 Lv.5），也能升级本职业被动</span></li>
+                <li><b>升级</b><span>击杀获得经验，升级提升生命与能量上限</span></li>
+                <li><b>首领</b><span>清光小怪与小Boss 后，你会被卷入封闭的怪物房大殿与首领决斗</span></li>
+                <li><b>怪物房</b><span>独立决斗场景，面积是普通地图的数倍；每层主题不同（烈焰 / 寒冰 / 荆木 / 裂土 / 潮水），石柱可以用来周旋躲技能，击败首领才能离开</span></li>
+                <li><b>元素灾害</b><span>怪物房内灾害随时降临：一层烈焰坠落、二层冰锥冻伤减速、三层荆棘破土、四层岩刺崩裂、五层水柱喷涌——看到预警圈立刻离开落点</span></li>
+                <li><b>过关</b><span>击败大Boss 自动进入下一关，并可更换主技能</span></li>
+              </ul>
+            </div>
+          </div>
+          <p class="doc-note">关卡顺序：走廊 → 楼层 → 教室 → 厕所 → 食堂。每关场景与首领都不同，难度平缓递增。</p>
+          <div class="btns"><button class="btn primary" data-close>返回</button></div>
+        </div>
+      </section>
+
+      <!-- 暂停 -->
+      <section class="screen hidden" id="s-pause">
+        <div class="panel small-panel">
+          <h2>暂停</h2>
+          <p class="sub" id="pauseInfo">一层 · 走廊</p>
+          <div class="btns col">
+            <button class="btn primary" id="btnResume">继续</button>
+            <button class="btn ghost" id="btnRestart">重开本局</button>
+            <button class="btn ghost" id="btnQuit">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 选择主技能 + 金币商店 -->
+      <section class="screen hidden" id="s-skill">
+        <div class="panel skill-panel">
+          <div class="brand-tag" id="skillKicker">关卡通过 · 第一层</div>
+          <h2>技能与商店</h2>
+          <p class="sub">技能使用消耗能量；技能与被动的购买 / 升级消耗金币。金币通过击杀怪物获得，越深的楼层奖励越高。</p>
+          <div class="skill-grid" id="skillList"></div>
+          <div class="shop-head">
+            <div class="shop-title">金币商店</div>
+            <div class="gold-balance" id="compTxt"></div>
+            <div class="gold-balance">金币余额：<b id="shopGold">0</b> ⟡</div>
+          </div>
+          <div class="passive-grid" id="passiveList"></div>
+          <div class="skill-foot">
+            <div class="skill-cur">当前主技能：<b id="curSkillName">治疗术</b></div>
+            <button class="btn primary" id="btnNextLevel">进入下一关</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 结算 -->
+      <section class="screen hidden" id="s-end">
+        <div class="panel end-panel">
+          <div class="brand-tag" id="endKicker">战斗结束</div>
+          <h2 id="endTitle">倒在了走廊</h2>
+          <p class="sub" id="endStory"></p>
+          <div class="end-stats">
+            <div><span>抵达关卡</span><b id="endStage">1</b></div>
+            <div><span>击杀总数</span><b id="endKills">0</b></div>
+            <div><span>剩余金币</span><b id="endGold">0</b></div>
+            <div><span>角色等级</span><b id="endLv">1</b></div>
+            <div><span>存活时间</span><b id="endTime">00:00</b></div>
+          </div>
+          <div class="end-score">
+            <div class="es-main"><span>本局得分</span><b id="endScore">0</b></div>
+            <div class="es-rank" id="endRank">—</div>
+          </div>
+          <div class="btns">
+            <button class="btn primary" id="btnAgain">再来一局</button>
+            <button class="btn ghost" id="btnEndBoard">查看排行榜</button>
+            <button class="btn ghost" id="btnHome">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 本地排行榜 -->
+      <section class="screen hidden" id="s-board">
+        <div class="panel board-panel">
+          <div class="doc-head">
+            <h2>历史战绩</h2>
+            <span class="badge">本地排行榜</span>
+          </div>
+          <div class="board-summary">
+            <div><span>历史最佳</span><b id="boardBest">—</b></div>
+            <div><span>累计局数</span><b id="boardCount">0</b></div>
+            <div><span>通关次数</span><b id="boardWins">0</b></div>
+          </div>
+          <div class="board-rule" id="boardRule"></div>
+          <div class="board-list" id="boardList"></div>
+          <div class="btns"><button class="btn primary" id="btnBoardBack">返回</button></div>
+        </div>
+      </section>
+
+    </div>
+
+    <div id="toasts"></div>
+    <div id="banner" class="hidden"><span id="bannerText"></span></div>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/art.js"></script>
+<script src="js/level.js"></script>
+<script src="js/flowfield.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
