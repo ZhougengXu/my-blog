@@ -134,7 +134,7 @@
           </div>
 
           <div class="menu-foot">
-            <div class="keys-line"><b>WASD</b> 移动 · <b>鼠标</b> 瞄准 · <b>左键</b> 攻击 · <b>空格</b> 冲刺 · <b>Q</b> 主技能 · <b>E</b> 副技能 · <b>P</b> 暂停</div>
+            <div class="keys-line" id="keysLine"></div>
             <div class="btns">
               <button class="btn ghost" id="btnBoard">历史战绩</button>
               <button class="btn ghost" id="btnHowto">操作与规则</button>
@@ -167,7 +167,7 @@
               <ul class="kv">
                 <li><b>近战挥砍</b><span>剑刃逐帧扫过敌人才会命中并触发打击反馈，空挥只有动作与音效</span></li>
                 <li><b>血量</b><span>每个敌人都显示头顶血条与伤害数字</span></li>
-                <li><b>能量</b><span>技能使用消耗能量；能量自然回复较慢（约为原速的三分之一），击杀怪物可额外回复</span></li>
+                <li><b>能量</b><span>技能使用消耗能量；能量自然回复较慢（约为原速的六分之一，每秒约 1.03 点），击杀怪物可额外回复</span></li>
                 <li><b>金币</b><span>击杀怪物掉落金币，楼层越深收益越高；首领召唤的援兵没有收益</span></li>
                 <li><b>技能商店</b><span>过关后可用金币购买新技能或升级技能（每级效果 +15%，上限 Lv.5），也能升级本职业被动</span></li>
                 <li><b>升级</b><span>击杀获得经验，升级提升生命与能量上限</span></li>

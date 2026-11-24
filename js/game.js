@@ -215,6 +215,7 @@
       sk3Cd: $('sk3Cd'),
       slotSpace: $('slotSpace'),
       hintTxt: $('hintTxt'),
+      keysLine: $('keysLine'),
       skillList: $('skillList'),
       curSkillName: $('curSkillName'),
       passiveHud: $('passiveHud'),
@@ -923,7 +924,7 @@
       p.chill -= dt;
       if (Math.random() < 0.15) particle(p.x + G.rand(-5, 5), p.y - G.rand(2, 12), 0, G.rand(4, 10), 0.4, 'rgba(168,228,255,.6)', 1.4, 'dot', 0);
     }
-    // 能量自然回复：降为原来的三分之一（6.2 → ≈2.07/秒），
+    // 能量自然回复：降为原来的六分之一（6.2 → ≈1.03/秒），
     // 技能使用要精打细算能量，额外回复只能靠击杀与被动加成
     p.en = Math.min(p.maxEn, p.en + (6.2 / 6) * (p.enRegenMul || 1) * dt);
 
@@ -2515,7 +2516,7 @@
     els.stageName.textContent = conf.stage;
     updateQuest();
     const p = Game.player;
-    els.hintTxt.textContent = WEAPONS[p.weapon].tip + ' · 左键攻击';
+    els.hintTxt.textContent = WEAPONS[p.weapon].tip + ' · ' + G.controlsText(3);
   }
 
   function updateQuest() {
@@ -2728,7 +2729,7 @@
           <div class="cost">${cur}</div>
         </div>
         <button class="pbuy" data-kind="passive" data-id="${ps.id}" ${price === null ? 'disabled' : ''}>
-          ${maxed ? '已满级' : lv === 0 ? '学习 ' + price + '⟡' : '升级 ' + price + '⟡'}
+          ${maxed ? '已满级' : lv === 0 ? '购买 ' + price + '⟡' : '升级 ' + price + '⟡'}
         </button>`;
       els.passiveList.appendChild(card);
     });
@@ -3006,6 +3007,9 @@
     Game.state = 'menu';
     showScreen('s-menu');
     refreshMenuBest();
+    if (els.keysLine) els.keysLine.innerHTML = G.controlsHtml();
+    const resetMsg = G.Board.consumeResetNotice();
+    if (resetMsg) toast(resetMsg, 'bad');
     // 菜单背景
     Level.generate(1);
     Game.world = Level.cur;

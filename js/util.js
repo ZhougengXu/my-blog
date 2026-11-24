@@ -32,6 +32,22 @@
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   };
 
+  /* 操作文案统一来源：开始界面说明与 HUD 常驻提示共用，避免改一处漏一处 */
+  G.CONTROLS = [
+    { key: 'WASD', text: '移动' },
+    { key: '鼠标', text: '瞄准' },
+    { key: '左键', text: '攻击' },
+    { key: '空格', text: '冲刺' },
+    { key: 'Q', text: '主技能' },
+    { key: 'E', text: '副技能' },
+    { key: 'P', text: '暂停' },
+  ];
+  G.controlsHtml = () => G.CONTROLS.map((c) => '<b>' + c.key + '</b> ' + c.text).join(' · ');
+  G.controlsText = (count) =>
+    G.CONTROLS.slice(0, count || G.CONTROLS.length)
+      .map((c) => c.key + ' ' + c.text)
+      .join(' · ');
+
   /* ---------------- 输入 ---------------- */
   const Input = (G.Input = {
     keys: Object.create(null),

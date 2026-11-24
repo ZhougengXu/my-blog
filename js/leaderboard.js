@@ -2,28 +2,38 @@
 (function () {
   const G = window.G;
   const KEY = 'school_dungeon_board_v1';
+  const BACKUP_KEY = KEY + '_backup';
+  const VERSION = 1;
   const MAX = 20;
-  const WIN_BONUS = 2000;
+  const WIN_BONUS = 800;
 
   const WEAPON_NAME = { bow: '弓箭', sword: '刀剑', axe: '斧头', staff: '法杖' };
 
   const Board = (G.Board = {});
   Board.MAX = MAX;
   Board.RULE =
-    '分数 = 关卡 × 1200 + 击杀 × 30 + (等级 − 1) × 60 + 存活秒数 × 3 + 通关奖励 2000 · 按分数从高到低排序';
+    '分数 = 关卡 × 200 + 击杀 × 60 + 等级 × 100 + 存活秒数 × 5 + 通关奖励 800 · 按分数从高到低排序';
 
   const num = (v, d) => (Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : d);
-  const str = (v, d) => (typeof v === 'string' && v.length < 24 ? v : d);
+  const pos = (v, d) => (Number.isFinite(Number(v)) ? Math.max(d, Math.round(Number(v))) : d);
+  const str = (v, d) => (typeof v === 'string' && v.length <= 24 ? v : d);
+
+  let resetNotice = '';
+  Board.consumeResetNotice = () => {
+    const msg = resetNotice;
+    resetNotice = '';
+    return msg;
+  };
 
   function normalize(e) {
     if (!e || typeof e !== 'object' || !Number.isFinite(Number(e.score))) return null;
     return {
       id: str(e.id, ''),
       score: num(e.score, 0),
-      level: num(e.level, 1),
+      level: pos(e.level, 1),
       time: num(e.time, 0),
       kills: num(e.kills, 0),
-      lv: num(e.lv, 1),
+      lv: pos(e.lv, 1),
       weapon: WEAPON_NAME[e.weapon] ? e.weapon : 'bow',
       win: !!e.win,
       date: num(e.date, Date.now()),
@@ -52,9 +62,27 @@
     if (!raw) return null;
     try {
       const d = JSON.parse(raw);
-      const src = Array.isArray(d) ? d : d && Array.isArray(d.runs) ? d.runs : [];
-      const runs = src.map(normalize).filter(Boolean);
       const legacy = Array.isArray(d);
+      if (!legacy && (!d || typeof d !== 'object')) {
+        resetNotice = '存档结构损坏，已重置';
+        try { localStorage.setItem(BACKUP_KEY, raw); } catch (err) {}
+        try { localStorage.removeItem(KEY); } catch (err) {}
+        return null;
+      }
+      if (!legacy && d.v !== undefined && Number(d.v) !== VERSION) {
+        resetNotice = '存档版本不兼容，已重置';
+        try { localStorage.setItem(BACKUP_KEY, raw); } catch (err) {}
+        try { localStorage.removeItem(KEY); } catch (err) {}
+        return null;
+      }
+      if (!legacy && !Array.isArray(d.runs)) {
+        resetNotice = '存档结构损坏，已重置';
+        try { localStorage.setItem(BACKUP_KEY, raw); } catch (err) {}
+        try { localStorage.removeItem(KEY); } catch (err) {}
+        return null;
+      }
+      const src = legacy ? d : d.runs;
+      const runs = src.map(normalize).filter(Boolean);
       return {
         runs: sortList(runs).slice(0, MAX),
         total: legacy ? runs.length : num(d.total, runs.length),
@@ -69,7 +97,7 @@
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ v: 1, runs: data.runs.slice(0, MAX), total: data.total, wins: data.wins })
+        JSON.stringify({ v: VERSION, runs: data.runs.slice(0, MAX), total: data.total, wins: data.wins })
       );
       return true;
     } catch (err) {
@@ -108,10 +136,10 @@
   };
 
   Board.score = (run) =>
-    num(run.level, 1) * 1200 +
-    num(run.kills, 0) * 30 +
-    (num(run.lv, 1) - 1) * 60 +
-    Math.floor(num(run.time, 0)) * 3 +
+    pos(run.level, 1) * 200 +
+    num(run.kills, 0) * 60 +
+    pos(run.lv, 1) * 100 +
+    Math.floor(num(run.time, 0)) * 5 +
     (run.win ? WIN_BONUS : 0);
 
   /**
@@ -119,6 +147,12 @@
    * @returns {{entry:Object, rank:number|null, total:number, isBest:boolean, stored:boolean}}
    */
   Board.submit = (run) => {
+    if (run && (!Object.prototype.hasOwnProperty.call(run, 'win') || 'won' in run)) {
+      console.warn(
+        '[board.submit] WARN missing win -> fallback false (check caller key name) keys=' +
+          Object.keys(run).join(',')
+      );
+    }
     const cur = read() || { runs: [], total: 0, wins: 0 };
     const prevBest = cur.runs.length ? cur.runs[0].score : -1;
     const entry = normalize({
@@ -152,7 +186,8 @@
     };
   };
 
-  Board.clear = () => {
+  Board.clear = (confirm = false) => {
+    if (confirm !== true) return false;
     try {
       localStorage.removeItem(KEY);
       return true;
