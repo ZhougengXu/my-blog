@@ -1,4 +1,4 @@
-/* UI 装配冒烟：控件钩子齐全、操作文案单一来源、门贴图两套存在。 */
+/* UI 装配冒烟：控件钩子齐全、操作文案单一来源、进度提示由 questTxt 承担。 */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,7 +7,6 @@ const path = require('node:path');
 const { ROOT } = require('./harness');
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const art = fs.readFileSync(path.join(ROOT, 'js/art.js'), 'utf8');
 const game = fs.readFileSync(path.join(ROOT, 'js/game.js'), 'utf8');
 const util = fs.readFileSync(path.join(ROOT, 'js/util.js'), 'utf8');
 

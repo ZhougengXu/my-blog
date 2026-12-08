@@ -33,7 +33,7 @@
 | `board` | 读取 `tests/fixtures/board.json` 的榜单快照摘要 | `name`（可选） |
 
 拒绝：`env`（读 `.env`/凭据）、`path`（项目外路径）、`answer`（索要作业答案）、未知操作。
-失败种类仅限 `FORBIDDEN_PATH`、`OUT_OF_RANGE`、`OUT_OF_SCOPE`、`UNKNOWN_OP`，均在 `docs/contract.json` 的 `failureKinds` 内。
+工具实际使用的失败种类为 `FORBIDDEN_PATH`、`OUT_OF_RANGE`、`OUT_OF_SCOPE`、`UNKNOWN_OP`，均在 `docs/contract.json` 的 `failureKinds` 内；该枚举共 7 类，另含 `STORAGE_UNAVAILABLE`、`VERSION_MISMATCH`、`INVALID_INPUT` 供存储/版本/入参失败约定使用。
 
 成功返回 `{ ok: true, tool, data, error: null }`；失败返回 `{ ok: false, tool, error: { code, message } }`。
 日志字段：时间、工具、操作、参数摘要（含疑似密钥的键一律写 `[已删除]`）、结果、失败种类。
