@@ -26,6 +26,10 @@ test('U1 主路径控件钩子齐全，无缺图与空白页风险', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'assets/bgm-' + i + '.m4a')), '缺少背景音乐 bgm-' + i + '.m4a');
   }
   assert.equal(G.BGM_TRACKS[4].title, '曙光');
+  assert.equal(Object.keys(G.SFX_FILES).length, 15);
+  for (const [name, file] of Object.entries(G.SFX_FILES)) {
+    assert.ok(fs.existsSync(path.join(ROOT, file)), '缺少音效 ' + name + ' -> ' + file);
+  }
 });
 
 test('U2 失败路径：非法武器/缺图静默回落，不抛错', () => {

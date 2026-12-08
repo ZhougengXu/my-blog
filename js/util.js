@@ -58,6 +58,25 @@
     { level: 5, title: '曙光', file: 'assets/bgm-5.m4a' },
   ];
 
+  /* 音效：15 个事件对应本地 wav 素材，缺失或加载失败时回退到 WebAudio 合成音 */
+  G.SFX_FILES = {
+    shoot: 'assets/sfx/shoot.wav',
+    bow: 'assets/sfx/bow.wav',
+    slash: 'assets/sfx/slash.wav',
+    heavy: 'assets/sfx/heavy.wav',
+    magic: 'assets/sfx/magic.wav',
+    hit: 'assets/sfx/hit.wav',
+    kill: 'assets/sfx/kill.wav',
+    hurt: 'assets/sfx/hurt.wav',
+    dash: 'assets/sfx/dash.wav',
+    levelup: 'assets/sfx/levelup.wav',
+    boss: 'assets/sfx/boss.wav',
+    clear: 'assets/sfx/clear.wav',
+    select: 'assets/sfx/select.wav',
+    deny: 'assets/sfx/deny.wav',
+    explode: 'assets/sfx/explode.wav',
+  };
+
   /* ---------------- 输入 ---------------- */
   const Input = (G.Input = {
     keys: Object.create(null),
@@ -126,8 +145,12 @@
     bgmLevel: 1,
     bgmAuto: true,
     bgmWantPlay: false,
+    sfxPool: null,
+    sfxBroken: null,
+    sfxVolume: 0.55,
 
     init() {
+      this.initSfx();
       if (this.ac) {
         if (this.ac.state === 'suspended') this.ac.resume();
         this.playBgm();
@@ -159,6 +182,46 @@
       this.bgmAudio = audio;
     },
 
+    /* 外部音效：每个事件准备 3 个 Audio 实例，支持快速连发；素材损坏时标记并回退合成音 */
+    initSfx() {
+      if (this.sfxPool || !window.Audio || !G.SFX_FILES) return;
+      this.sfxPool = Object.create(null);
+      this.sfxBroken = Object.create(null);
+      Object.keys(G.SFX_FILES).forEach((name) => {
+        const pool = [];
+        for (let i = 0; i < 3; i++) {
+          const audio = new window.Audio(G.SFX_FILES[name]);
+          audio.preload = 'auto';
+          audio.volume = this.muted ? 0 : this.sfxVolume;
+          audio.addEventListener('error', () => {
+            this.sfxBroken[name] = true;
+          });
+          pool.push(audio);
+        }
+        this.sfxPool[name] = pool;
+      });
+    },
+
+    playFile(name) {
+      if (!this.sfxPool || this.sfxBroken[name]) return false;
+      const pool = this.sfxPool[name];
+      if (!pool || !pool.length) return false;
+      let audio = pool.find((a) => a.paused || a.ended);
+      if (!audio) {
+        audio = pool[0];
+        try {
+          audio.currentTime = 0;
+        } catch (err) {}
+      }
+      try {
+        const p = audio.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (err) {
+        return false;
+      }
+      return true;
+    },
+
     safePlay() {
       if (!this.bgmAudio || !this.bgmAudio.play) return;
       try {
@@ -169,6 +232,13 @@
 
     applyMute() {
       if (this.bgmAudio) this.bgmAudio.volume = this.muted ? 0 : 0.42;
+      if (this.sfxPool) {
+        Object.keys(this.sfxPool).forEach((name) => {
+          this.sfxPool[name].forEach((audio) => {
+            audio.volume = this.muted ? 0 : this.sfxVolume;
+          });
+        });
+      }
     },
 
     setMuted(v) {
@@ -266,7 +336,9 @@
     },
 
     play(name) {
-      if (!this.ac || this.muted) return;
+      if (this.muted) return;
+      if (this.playFile(name)) return;
+      if (!this.ac) return;
       switch (name) {
         case 'shoot':
           this.tone(880, 0.07, 'square', 0.07, -420);
