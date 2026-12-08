@@ -142,6 +142,38 @@
   const HERO_RIGHT = 3;
   const HERO_SCALE = 0.36;
 
+  /* ---------------- 外部小怪 / 首领精灵表 ---------------- */
+  // 每种一张横向 6 帧表：0–3 行走/漂浮，4–5 攻击；单帧底部对齐、朝右。
+  const ENEMY_CELL = 32;
+  const BOSS_CELL = 96;
+  const enemySheets = Object.create(null);
+  const bossSheets = Object.create(null);
+  ['slime', 'skeleton', 'archer', 'zombie', 'ghost', 'lich'].forEach((type) => {
+    const img = new Image();
+    img.src = 'assets/art/enemies/' + type + '.png';
+    img.onload = () => { img.ready = true; };
+    enemySheets[type] = img;
+  });
+  ['dragon', 'demon', 'mage', 'mech', 'augment'].forEach((kind) => {
+    const img = new Image();
+    img.src = 'assets/art/bosses/' + kind + '.png';
+    img.onload = () => { img.ready = true; };
+    bossSheets[kind] = img;
+  });
+  const enemyFrame = (e) =>
+    e.atkCd > 1.6 ? 4 + (Math.floor(e.t * 8) % 2) : Math.floor(e.t * 8) % 4;
+  const bossFrame = (e) =>
+    e.act ? 4 + (Math.floor(e.t * 6) % 2) : Math.floor(e.t * 4) % 4;
+  const drawSheet = (ctx, img, cell, frame, face) => {
+    if (!img || !img.ready) return false;
+    ctx.save();
+    if (face < 0) ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, frame * cell, 0, cell, cell, -cell / 2, -cell + 1, cell, cell);
+    ctx.restore();
+    return true;
+  };
+
   function heroDir(p) {
     const ax = p.aimX === undefined ? Math.cos(p.aim || 0) : p.aimX;
     const ay = p.aimY === undefined ? Math.sin(p.aim || 0) : p.aimY;
@@ -412,6 +444,7 @@
   };
 
   A.enemyBody = (ctx, e, t) => {
+    if (drawSheet(ctx, enemySheets[e.type], ENEMY_CELL, enemyFrame(e), e.faceX || 1)) return;
     switch (e.type) {
       case 'slime':
         return slime(ctx, t + e.seed, 1, PAL.slime);
@@ -631,7 +664,9 @@
     ctx.save();
     ctx.translate(Math.round(e.x), Math.round(e.y));
     ctx.scale(scale, scale);
-    fn(ctx, t + e.seed, e);
+    if (!drawSheet(ctx, bossSheets[e.kind] || bossSheets.dragon, BOSS_CELL, bossFrame(e), e.faceX || 1)) {
+      fn(ctx, t + e.seed, e);
+    }
     ctx.restore();
   };
 

@@ -4,6 +4,49 @@
   const L = (G.Level = {});
   const TS = 8;
 
+  /* ---------------- 外部场景素材 ---------------- */
+  // 图片异步加载：加载完成后重烘焙当前地图，未加载时继续用程序化绘制。
+  const tileImg = Object.create(null);
+  const propImg = Object.create(null);
+  const blockImg = Object.create(null);
+  let rebakeTimer = null;
+  function scheduleRebake() {
+    if (rebakeTimer) return;
+    rebakeTimer = setTimeout(() => {
+      rebakeTimer = null;
+      if (L.cur) L.cur.canvas = bake(L.cur);
+    }, 200);
+  }
+  function loadArt(key, file, bucket) {
+    const img = new Image();
+    img.src = 'assets/art/' + file;
+    img.onload = () => {
+      img.ready = true;
+      scheduleRebake();
+    };
+    bucket[key] = img;
+  }
+  ['corridor', 'stair', 'classroom', 'toilet', 'canteen'].forEach((theme) => {
+    ['floor-a', 'floor-b', 'wall-top', 'wall-side'].forEach((kind) => {
+      loadArt(theme + '/' + kind, 'tiles/' + theme + '/' + kind + '.png', tileImg);
+    });
+  });
+  const PROP_KINDS = {
+    classroom: ['desk', 'chair', 'podium'],
+    corridor: ['locker', 'bench', 'bin'],
+    canteen: ['table', 'counter'],
+    toilet: ['stall', 'sink'],
+    stair: ['stairs', 'plant', 'vending'],
+  };
+  Object.keys(PROP_KINDS).forEach((theme) => {
+    PROP_KINDS[theme].forEach((kind) => {
+      loadArt(theme + '/' + kind, 'props/' + theme + '/' + kind + '.png', propImg);
+    });
+  });
+  ['plain', 'fire', 'ice', 'wood', 'earth', 'water'].forEach((variant) => {
+    loadArt(variant, 'blocks/pillar-' + variant + '.png', blockImg);
+  });
+
   const THEMES = {
     corridor: {
       floorA: '#3c4557',
@@ -534,6 +577,7 @@
     cv.width = cur.w * TS;
     cv.height = cur.h * TS;
     const ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
     const th = cur.theme;
     const W = cur.w;
     const H = cur.h;
@@ -548,6 +592,11 @@
         const px = x * TS;
         const py = y * TS;
         const alt = (x + y) % 2 === 0;
+        const floorTile = tileImg[cur.conf.theme + '/floor-' + (alt ? 'a' : 'b')];
+        if (floorTile && floorTile.ready) {
+          ctx.drawImage(floorTile, px, py);
+          continue;
+        }
         let col = alt ? th.floorA : th.floorB;
         ctx.fillStyle = col;
         ctx.fillRect(px, py, TS, TS);
@@ -714,19 +763,29 @@
         const openAbove = y > 0 && cur.tiles[idx(x, y - 1, W)] === 0;
         const openLeft = x > 0 && cur.tiles[idx(x - 1, y, W)] === 0;
         const openRight = x + 1 < W && cur.tiles[idx(x + 1, y, W)] === 0;
+        const topTile = tileImg[cur.conf.theme + '/wall-top'];
+        const sideTile = tileImg[cur.conf.theme + '/wall-side'];
         ctx.fillStyle = th.wall;
         ctx.fillRect(px, py, TS, TS);
         if (openBelow || openLeft || openRight) {
-          ctx.fillStyle = th.wallTop;
-          ctx.fillRect(px, py, TS, 3);
-          ctx.fillStyle = 'rgba(255,255,255,.05)';
-          ctx.fillRect(px, py, TS, 1);
+          if (topTile && topTile.ready) {
+            ctx.drawImage(topTile, 0, 0, TS, 3, px, py, TS, 3);
+          } else {
+            ctx.fillStyle = th.wallTop;
+            ctx.fillRect(px, py, TS, 3);
+            ctx.fillStyle = 'rgba(255,255,255,.05)';
+            ctx.fillRect(px, py, TS, 1);
+          }
         }
         if (openBelow) {
-          ctx.fillStyle = th.wallSide;
-          ctx.fillRect(px, py + 5, TS, 3);
-          ctx.fillStyle = 'rgba(0,0,0,.4)';
-          ctx.fillRect(px, py + 7, TS, 2);
+          if (sideTile && sideTile.ready) {
+            ctx.drawImage(sideTile, 0, 5, TS, 3, px, py + 5, TS, 3);
+          } else {
+            ctx.fillStyle = th.wallSide;
+            ctx.fillRect(px, py + 5, TS, 3);
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            ctx.fillRect(px, py + 7, TS, 2);
+          }
           ctx.fillStyle = 'rgba(0,0,0,.22)';
           ctx.fillRect(px, py + 9, TS, 4);
         }
@@ -763,7 +822,7 @@
     }
 
     // 家具
-    cur.props.forEach((p) => drawProp(ctx, p, cur.conf.theme, th));
+    cur.props.forEach((p) => drawProp(ctx, p, cur));
 
     // 灯光
     ctx.save();
@@ -795,11 +854,29 @@
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   }
 
-  function drawProp(ctx, p, style, th) {
+  function drawProp(ctx, p, cur) {
     const { x, y, w, h, kind } = p;
+    const style = cur.conf.theme;
     // 阴影
     ctx.fillStyle = 'rgba(0,0,0,.3)';
     ctx.fillRect(x + 2, y + h - 3, w, 4);
+
+    if (kind === 'block') {
+      const variants = ['fire', 'ice', 'wood', 'earth', 'water'];
+      const idx = L.LEVELS.indexOf(cur.conf);
+      const variant = cur.isBossRoom ? variants[idx] || 'plain' : 'plain';
+      const img = blockImg[variant];
+      if (img && img.ready) {
+        ctx.drawImage(img, x, y, w, h);
+        return;
+      }
+    } else {
+      const img = propImg[style + '/' + kind];
+      if (img && img.ready) {
+        ctx.drawImage(img, x, y, w, h);
+        return;
+      }
+    }
 
     if (kind === 'desk') {
       ctx.fillStyle = '#8a6437';

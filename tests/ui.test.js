@@ -30,6 +30,33 @@ test('U1 主路径控件钩子齐全，无缺图与空白页风险', () => {
   for (const [name, file] of Object.entries(G.SFX_FILES)) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), '缺少音效 ' + name + ' -> ' + file);
   }
+  const artGroups = [
+    ['assets/art/enemies', ['slime', 'skeleton', 'archer', 'zombie', 'ghost', 'lich']],
+    ['assets/art/bosses', ['dragon', 'demon', 'mage', 'mech', 'augment']],
+    ['assets/art/blocks', ['pillar-plain', 'pillar-fire', 'pillar-ice', 'pillar-wood', 'pillar-earth', 'pillar-water']],
+  ];
+  artGroups.forEach(([dir, names]) => {
+    names.forEach((name) => {
+      assert.ok(fs.existsSync(path.join(ROOT, dir, name + '.png')), '缺少美术素材 ' + dir + '/' + name + '.png');
+    });
+  });
+  ['corridor', 'stair', 'classroom', 'toilet', 'canteen'].forEach((theme) => {
+    ['floor-a', 'floor-b', 'wall-top', 'wall-side'].forEach((kind) => {
+      assert.ok(fs.existsSync(path.join(ROOT, 'assets/art/tiles', theme, kind + '.png')), '缺少场景贴图 ' + theme + '/' + kind);
+    });
+  });
+  const props = {
+    classroom: ['desk', 'chair', 'podium'],
+    corridor: ['locker', 'bench', 'bin'],
+    canteen: ['table', 'counter'],
+    toilet: ['stall', 'sink'],
+    stair: ['stairs', 'plant', 'vending'],
+  };
+  Object.keys(props).forEach((theme) => {
+    props[theme].forEach((kind) => {
+      assert.ok(fs.existsSync(path.join(ROOT, 'assets/art/props', theme, kind + '.png')), '缺少道具贴图 ' + theme + '/' + kind);
+    });
+  });
 });
 
 test('U2 失败路径：非法武器/缺图静默回落，不抛错', () => {

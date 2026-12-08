@@ -2242,6 +2242,7 @@
   }
 
   function drawEnemy(e) {
+    e.faceX = Game.player && Game.player.x < e.x ? -1 : 1;
     if (e.spawnT > 0) {
       ctx.globalAlpha = 0.6;
     }

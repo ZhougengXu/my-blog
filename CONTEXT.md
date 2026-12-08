@@ -15,11 +15,11 @@
 ## 二、现状
 
 - 主路径已打通：开始界面 → 选武器 → 战斗（移动/射击/冲刺/技能）→ 清怪进商店 → 下一层 → Boss → 结算 → 本地排行榜；另有暂停、重开、返回主菜单。
-- 技术栈：原生 HTML5 + JavaScript，无构建步骤。核心文件：`index.html`、`css/style.css`、`js/util.js`（工具/输入/音效）、`js/art.js`（程序化美术）、`js/level.js`（关卡配色）、`js/flowfield.js`（寻路）、`js/leaderboard.js`（成绩与榜单）、`js/game.js`（主逻辑）。
+- 技术栈：原生 HTML5 + JavaScript，无构建步骤。核心文件：`index.html`、`css/style.css`、`js/util.js`（工具/输入/音效）、`js/art.js`（角色美术与精灵表）、`js/level.js`（关卡生成与场景贴图）、`js/flowfield.js`（寻路）、`js/leaderboard.js`（成绩与榜单）、`js/game.js`（主逻辑）。
 - 持久化：仅 `localStorage` 键 `school_dungeon_board_v1`；有版本校验、结构校验、备份与 `stored=false` 失败返回；同一局由 `scoreSaved` 防重复入账。
 - 本期新增：`tests/`（Node 内置 `node:test`，零第三方依赖）、`tools/gdtool.js`（本地只读工具）、`docs/contract.json`（机器可读契约）、`docs/api.md`、`tools/registry.json`（工具边界）。`package.json` 提供 `npm test`、`npm run test:smoke`、`npm run test:contract`。
 - 已验证：测试共 9 条全部通过——冒烟 4 条（主路径 1、失败路径 3）、UI 装配 2 条（主路径 1、失败路径 1，U1 另核对 15 个音效文件存在）、契约 3 组；工具成功调用与越权/越界拒绝各留有调用记录。工具实际使用的失败种类为约定内 4 类：OUT_OF_RANGE、FORBIDDEN_PATH、OUT_OF_SCOPE、UNKNOWN_OP；`docs/contract.json` 的 `failureKinds` 枚举共 7 类，另含 STORAGE_UNAVAILABLE、VERSION_MISMATCH、INVALID_INPUT。
-- 遗留项进展：背景音乐已接入五首本地纯音乐（`assets/bgm-1..5.m4a` 对应五关，`G.BGM_TRACKS` 默认随关卡切换，`btnTrack` / `btnTrackMenu` / `B` 键可手动循环选曲，静音同步）；「清空战绩」已有界面二次确认入口（`index.html` 的 `s-clear` 面板 + `js/game.js` 的 `clearBoard()`，确认后调 `Board.clear(true)` 并清主记录与备份键）。外部音效已替换为 15 个本地 wav：`assets/sfx/{shoot,bow,slash,heavy,magic,hit,kill,hurt,dash,levelup,boss,clear,select,deny,explode}.wav`，`G.SFX_FILES` 登记，`Sfx.initSfx()` 为每个事件准备 3 个 `Audio` 实例支持连发，素材缺失或加载失败回退原 WebAudio 合成音，`Sfx.setMuted()` 同步音量。仍未完成：独立美术稿（现为唯一位图 `assets/hero.png` + `art.js` 程序化绘制，待用户提供素材）；Safari/Firefox 真机未测（本机 Firefox 未安装、Safari 远程自动化未开启），已做静态审查并补 `-webkit-backdrop-filter` 与 `webkitAudioContext` 回退。非阻塞主路径。
+- 遗留项进展：背景音乐已接入五首本地纯音乐（`assets/bgm-1..5.m4a` 对应五关，`G.BGM_TRACKS` 默认随关卡切换，`btnTrack` / `btnTrackMenu` / `B` 键可手动循环选曲，静音同步）；「清空战绩」已有界面二次确认入口（`index.html` 的 `s-clear` 面板 + `js/game.js` 的 `clearBoard()`，确认后调 `Board.clear(true)` 并清主记录与备份键）。外部音效已替换为 15 个本地 wav：`assets/sfx/{shoot,bow,slash,heavy,magic,hit,kill,hurt,dash,levelup,boss,clear,select,deny,explode}.wav`，`G.SFX_FILES` 登记，`Sfx.initSfx()` 为每个事件准备 3 个 `Audio` 实例支持连发，素材缺失或加载失败回退原 WebAudio 合成音，`Sfx.setMuted()` 同步音量。独立美术素材已接入 `assets/art/`：6 种小怪、5 个 Boss 的 6 帧精灵表，5 个主题地板/墙瓦片，12 件家具道具与 6 种石墩，`js/art.js`/`js/level.js` 优先加载图片、失败回退程序化绘制，图片就绪后重烘焙地图；仍未完成：武器贴图（仍由代码绘制）；Safari/Firefox 真机未测（本机 Firefox 未安装、Safari 远程自动化未开启），已做静态审查并补 `-webkit-backdrop-filter` 与 `webkitAudioContext` 回退。非阻塞主路径。
 
 ## 三、约定
 
