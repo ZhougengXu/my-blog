@@ -5,7 +5,8 @@
 1. 按 13×21 等分切格，逐格取 alpha 包围盒；
 2. 等比缩放到内容高 48 像素（与 assets/hero.png 一致）；
 3. 脚底对齐格底（y=63）、水平居中，alpha < 96 视为透明，硬边化；
-4. 写 832×1344 的 RGBA PNG（13 列 × 21 行，每格 64×64）。
+4. 写 832×1344 的 RGBA PNG（13 列 × 21 行，每格 64×64）；
+5. 重画眼睛（见 draw_eyes）：按游戏 23 像素的采样网格落眼，避免缩到游戏尺寸后糊成一条浅蓝。
 
 不依赖 PIL。用法：python3 build-hero.py <源图.png> <输出.png>
 """
@@ -16,6 +17,29 @@ import zlib
 COLS, ROWS, CELL = 13, 21, 64
 TARGET_H = 48
 ALPHA_CUT = 96
+
+# 眼睛：生成图的原眼珠只是浅肤色上的几个淡蓝点，缩到游戏尺寸后糊成一条浅蓝横条。
+# 游戏里玩家只有 23 像素高（64 × HERO_SCALE 0.36，最近邻缩小），脸部实际只采样到源图的
+# 第 30、32、36 列和第 36 行（其余行列被丢掉）。所以眼睛不能按检测到的眼珠逐帧画：位置
+# 浮动一两像素就会踩不到采样列，双眼一明一暗又成「一条糊」。
+# 这里按采样网格落眼并留出层次：左眼占 28–31、右眼占 34–37，被采样的 30/36 列都对准虹膜，
+# 中间的 32 列是肤色，游戏里稳定显示为「青-肤色-青」。纵向 33 行是深色睫毛，34–36 行依次
+# 为「眼白+虹膜 / 眼白+瞳孔 / 眼白+虹膜」，被采样的第 36 行仍是青瞳；23 像素下每眼只剩
+# 一个青点，44 像素菜单立绘里则能看清眼白、青虹膜和深色瞳孔的层次。
+# 行序每组 4 行：0 背面 / 1 左 / 2 正面 / 3 右；背面看不到脸，不处理。
+EYE_ROWS = {1: 'left', 2: 'front', 3: 'right',
+            5: 'left', 6: 'front', 7: 'right',
+            17: 'left', 18: 'front', 19: 'right'}
+EYE_DARK = (30, 22, 40, 255)
+EYE_TEAL = (87, 206, 228, 255)
+EYE_WHITE = (232, 242, 246, 255)
+EYE_PATTERN = ((EYE_DARK, EYE_DARK, EYE_DARK, EYE_DARK),
+               (EYE_WHITE, EYE_TEAL, EYE_TEAL, EYE_WHITE),
+               (EYE_WHITE, EYE_DARK, EYE_DARK, EYE_WHITE),
+               (EYE_WHITE, EYE_TEAL, EYE_TEAL, EYE_WHITE))
+EYE_TOP = 33                      # 睫毛行
+EYE_X_FRONT = (28, 34)            # 正面：左右眼最左列
+EYE_X_SIDE = {'left': 28, 'right': 34}   # 侧面只露一只眼，同样要压在采样列上
 
 
 def read_png(path):
@@ -156,6 +180,28 @@ def fit(rows, box):
     return nw, nh, sample
 
 
+def stamp_eye(canvas, x0, y0, left):
+    """在格内第 EYE_TOP 行、第 left 列画一只 4 像素宽的眼睛。"""
+    for j, row in enumerate(EYE_PATTERN):
+        for i, color in enumerate(row):
+            x, y = x0 + left + i, y0 + EYE_TOP + j
+            if 0 <= x < CELL * COLS and 0 <= y < CELL * ROWS:
+                canvas[y][x] = color
+
+
+def draw_eyes(canvas):
+    """按游戏的采样网格重画眼睛：正面一对、侧面一只，缩小到 23 像素后仍是两个青点。"""
+    for r, direction in EYE_ROWS.items():
+        for c in range(COLS):
+            x0, y0 = c * CELL, r * CELL
+            if not any(canvas[y0 + j][x0 + i][3] > 200
+                       for j in range(0, CELL, 2) for i in range(0, CELL, 2)):
+                continue   # 女图每排只有 7~13 帧，后面的格子是空的
+            cols = EYE_X_FRONT if direction == 'front' else (EYE_X_SIDE[direction],)
+            for left in cols:
+                stamp_eye(canvas, x0, y0, left)
+
+
 def main():
     if len(sys.argv) < 3:
         print('用法：python3 build-hero.py <源图.png> <输出.png>')
@@ -183,6 +229,7 @@ def main():
                     if px[3] < ALPHA_CUT:
                         continue
                     canvas[oy + j][ox + i] = (px[0], px[1], px[2], 255)
+    draw_eyes(canvas)
     write_png(out, canvas)
     print('输出 %dx%d，空格 %d 个' % (CELL * COLS, CELL * ROWS, empty))
     return 0

@@ -124,7 +124,7 @@ python3 build-sprites.py <6帧原图.png> <输出.png> <内容高度> <单帧边
 python3 build-weapons.py
 ```
 
-- 主角精灵表：`build-hero.py` 把 13×21 的原始生成图（`source/hero-female-raw.png`，669×1080）切格、去碎屑、等比缩放到内容高 48，脚底对齐格底，输出与 `assets/hero.png` 同规格的 832×1344 表（13 列 × 21 行、每格 64）。行序与男角色一致：0–3 待机、4–7 行走、16–19 挥砍，动作用帧数 7 / 8 / 13。
+- 主角精灵表：`build-hero.py` 把 13×21 的原始生成图（`source/hero-female-raw.png`，669×1080）切格、去碎屑、等比缩放到内容高 48，脚底对齐格底，输出与 `assets/hero.png` 同规格的 832×1344 表（13 列 × 21 行、每格 64）。行序与男角色一致：0–3 待机、4–7 行走、16–19 挥砍，动作用帧数 7 / 8 / 13。最后按游戏 23 像素的采样网格重画正面/左/右三种朝向的眼睛（睫毛 + 眼白/青虹膜/深色瞳孔），避免缩到游戏尺寸后糊成一条。
 
 ```bash
 python3 build-hero.py source/hero-female-raw.png ../../assets/hero-female.png
