@@ -201,6 +201,7 @@ html, body {
   place-items: center;
 }
 .ic:hover { background: rgba(242, 200, 121, .12); }
+.ic.track { width: auto; min-width: 54px; padding: 0 5px; font-size: 9px; }
 
 .hud-skills {
   position: absolute;
@@ -387,6 +388,7 @@ html, body {
 .menu-foot { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .keys-line { font-size: 9px; color: rgba(152, 160, 179, .8); line-height: 1.7; letter-spacing: .04em; }
 .keys-line b { color: var(--gold); font-weight: 600; }
+.menu-foot .btn.track-menu { padding: 8px 12px; }
 
 .btns { display: flex; gap: 8px; justify-content: flex-end; }
 .btns.col { flex-direction: column; margin-top: 14px; }

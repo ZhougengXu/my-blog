@@ -435,6 +435,8 @@
   function startLevel(n) {
     const conf = Level.LEVELS[n - 1];
     Game.level = n;
+    Sfx.selectBgmForLevel(n);
+    refreshTrackButtons();
     Game.enemies = [];
     Game.projectiles = [];
     Game.particles = [];
@@ -2881,6 +2883,30 @@
     shell.style.transform = `scale(${s})`;
   }
 
+  /** 曲目按钮文案：自动状态显示随关卡，手动状态显示锁定曲目 */
+  function refreshTrackButtons() {
+    const t = Sfx.currentBgm();
+    const label = Sfx.bgmAuto
+      ? '自动 ' + (Sfx.bgmIndex + 1) + '/' + G.BGM_TRACKS.length
+      : '曲 ' + (Sfx.bgmIndex + 1) + '/' + G.BGM_TRACKS.length;
+    const track = $('btnTrack');
+    if (track) {
+      track.textContent = label;
+      track.title = '背景音乐：' + t.title + '（' + (Sfx.bgmAuto ? '随关卡' : '手动') + '）· 点击切换 (B)';
+    }
+    const menu = $('btnTrackMenu');
+    if (menu) menu.textContent = '背景音乐：' + t.title + (Sfx.bgmAuto ? '（随关卡）' : '（手动）');
+  }
+
+  /** 循环切换背景音乐：五首曲目之后回到「自动随关卡」 */
+  function cycleTrack() {
+    Sfx.init();
+    const r = Sfx.cycleBgm();
+    refreshTrackButtons();
+    Sfx.play('select');
+    toast('背景音乐：' + r.track.title + (r.auto ? ' · 随关卡' : ' · 手动'));
+  }
+
   function initMenu() {
     Art.heroPortrait($('heroPortrait'));
     document.querySelectorAll('.wcard').forEach((card) => {
@@ -2902,6 +2928,8 @@
       Game.startRun(Game.weapon);
     });
     $('btnHowto').addEventListener('click', () => showScreen('s-howto'));
+    $('btnTrack').addEventListener('click', cycleTrack);
+    $('btnTrackMenu').addEventListener('click', cycleTrack);
     $('btnBoard').addEventListener('click', () => openBoard('s-menu'));
     $('btnEndBoard').addEventListener('click', () => openBoard('s-end'));
     $('btnBoardBack').addEventListener('click', closeBoard);
@@ -2934,7 +2962,7 @@
       showScreen('s-menu');
     });
     $('btnMute').addEventListener('click', () => {
-      Sfx.muted = !Sfx.muted;
+      Sfx.setMuted(!Sfx.muted);
       $('btnMute').textContent = Sfx.muted ? '×' : '♪';
       toast(Sfx.muted ? '已静音' : '已开启声音');
     });
@@ -2954,8 +2982,12 @@
       else if (Game.state === 'paused') resumeGame();
     }
     if (e.code === 'KeyM') {
-      Sfx.muted = !Sfx.muted;
+      Sfx.setMuted(!Sfx.muted);
       $('btnMute').textContent = Sfx.muted ? '×' : '♪';
+    }
+    if (e.code === 'KeyB') {
+      cycleTrack();
+      return;
     }
   }
 
@@ -3029,6 +3061,7 @@
     showScreen('s-menu');
     refreshMenuBest();
     if (els.keysLine) els.keysLine.innerHTML = G.controlsHtml();
+    refreshTrackButtons();
     const resetMsg = G.Board.consumeResetNotice();
     if (resetMsg) toast(resetMsg, 'bad');
     // 菜单背景

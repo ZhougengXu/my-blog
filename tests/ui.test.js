@@ -1,4 +1,4 @@
-/* UI 装配冒烟：控件钩子齐全、操作文案单一来源、进度提示由 questTxt 承担。 */
+/* UI 装配冒烟：控件钩子齐全、操作文案单一来源、进度提示由 questTxt 承担、五首配曲资源齐全。 */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,12 +11,21 @@ const game = fs.readFileSync(path.join(ROOT, 'js/game.js'), 'utf8');
 const util = fs.readFileSync(path.join(ROOT, 'js/util.js'), 'utf8');
 
 test('U1 主路径控件钩子齐全，无缺图与空白页风险', () => {
-  for (const id of ['btnStart', 'hpFill', 'skillList', 'passiveList', 's-end', 's-board', 'boardList', 'toasts']) {
+  for (const id of [
+    'btnStart', 'hpFill', 'skillList', 'passiveList', 's-end', 's-board', 'boardList', 'toasts',
+    'btnTrack', 'btnTrackMenu', 's-clear',
+  ]) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html 缺少控件 ' + id);
   }
   assert.ok(html.includes('data-weapon="bow"'));
   assert.ok(game.includes('data-kind="skill"') && game.includes('data-kind="passive"'));
   assert.ok(html.includes('id="questTxt"') && game.includes('清除小怪'));
+  const { G } = require('./harness').loadGame();
+  assert.equal(G.BGM_TRACKS.length, 5);
+  for (let i = 1; i <= 5; i++) {
+    assert.ok(fs.existsSync(path.join(ROOT, 'assets/bgm-' + i + '.m4a')), '缺少背景音乐 bgm-' + i + '.m4a');
+  }
+  assert.equal(G.BGM_TRACKS[4].title, '曙光');
 });
 
 test('U2 失败路径：非法武器/缺图静默回落，不抛错', () => {

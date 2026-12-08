@@ -41,12 +41,22 @@
     { key: 'Q', text: '主技能' },
     { key: 'E', text: '副技能' },
     { key: 'P', text: '暂停' },
+    { key: 'B', text: '切歌' },
   ];
   G.controlsHtml = () => G.CONTROLS.map((c) => '<b>' + c.key + '</b> ' + c.text).join(' · ');
   G.controlsText = (count) =>
     G.CONTROLS.slice(0, count || G.CONTROLS.length)
       .map((c) => c.key + ' ' + c.text)
       .join(' · ');
+
+  /* 背景音乐：五首本地纯音乐，索引顺序与五关一一对应 */
+  G.BGM_TRACKS = [
+    { level: 1, title: '迷茫', file: 'assets/bgm-1.m4a' },
+    { level: 2, title: '期待', file: 'assets/bgm-2.m4a' },
+    { level: 3, title: '澎湃', file: 'assets/bgm-3.m4a' },
+    { level: 4, title: '艰涩', file: 'assets/bgm-4.m4a' },
+    { level: 5, title: '曙光', file: 'assets/bgm-5.m4a' },
+  ];
 
   /* ---------------- 输入 ---------------- */
   const Input = (G.Input = {
@@ -111,18 +121,23 @@
     muted: false,
     master: null,
     noiseBuf: null,
-    bgmTimer: null,
-    bgmStep: 0,
-    bgmGain: null,
+    bgmAudio: null,
+    bgmIndex: 0,
+    bgmLevel: 1,
+    bgmAuto: true,
+    bgmWantPlay: false,
 
     init() {
       if (this.ac) {
         if (this.ac.state === 'suspended') this.ac.resume();
-        this.startBgm();
+        this.playBgm();
         return;
       }
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
+      if (!AC) {
+        this.playBgm();
+        return;
+      }
       this.ac = new AC();
       this.master = this.ac.createGain();
       this.master.gain.value = 0.32;
@@ -132,46 +147,86 @@
       const data = buf.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
-      this.startBgm();
+      this.playBgm();
     },
 
-    /* 背景音乐：WebAudio 程序化循环，零外部素材，静音时自动跳过节拍 */
+    /* 背景音乐：五首本地纯音乐，默认随关卡切换；玩家可循环手动选曲或回到自动 */
+    initBgm() {
+      if (this.bgmAudio || !window.Audio) return;
+      const audio = new window.Audio();
+      audio.loop = true;
+      audio.preload = 'auto';
+      this.bgmAudio = audio;
+    },
+
+    safePlay() {
+      if (!this.bgmAudio || !this.bgmAudio.play) return;
+      try {
+        const p = this.bgmAudio.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (err) {}
+    },
+
+    applyMute() {
+      if (this.bgmAudio) this.bgmAudio.volume = this.muted ? 0 : 0.42;
+    },
+
+    setMuted(v) {
+      this.muted = !!v;
+      this.applyMute();
+    },
+
+    currentBgm() {
+      return G.BGM_TRACKS[this.bgmIndex];
+    },
+
+    setBgm(index) {
+      const tracks = G.BGM_TRACKS;
+      const i = ((Math.round(index) % tracks.length) + tracks.length) % tracks.length;
+      this.bgmIndex = i;
+      this.initBgm();
+      if (this.bgmAudio) {
+        this.bgmAudio.src = tracks[i].file;
+        if (this.bgmAudio.load) this.bgmAudio.load();
+        this.applyMute();
+        if (this.bgmWantPlay) this.safePlay();
+      }
+      return tracks[i];
+    },
+
+    playBgm() {
+      if (!this.bgmAudio) this.setBgm(this.bgmIndex);
+      this.bgmWantPlay = true;
+      this.applyMute();
+      this.safePlay();
+    },
+
     startBgm() {
-      if (!this.ac || this.bgmTimer) return;
-      const bgm = this.ac.createGain();
-      bgm.gain.value = 0.06;
-      bgm.connect(this.master);
-      this.bgmGain = bgm;
-      const notes = [220, 0, 261.6, 0, 329.6, 0, 261.6, 0, 196, 0, 246.9, 0, 293.7, 0, 246.9, 0];
-      const tick = () => {
-        if (!this.ac || this.bgmGain !== bgm) return;
-        const f = notes[this.bgmStep % notes.length];
-        this.bgmStep++;
-        if (!f || this.muted) return;
-        const t = this.ac.currentTime;
-        const o = this.ac.createOscillator();
-        const env = this.ac.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(f, t);
-        env.gain.setValueAtTime(0.0001, t);
-        env.gain.exponentialRampToValueAtTime(1, t + 0.02);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-        o.connect(env);
-        env.connect(bgm);
-        o.start(t);
-        o.stop(t + 0.24);
-      };
-      tick();
-      this.bgmTimer = setInterval(tick, 260);
+      this.playBgm();
+    },
+
+    selectBgmForLevel(level) {
+      this.bgmLevel = Math.max(1, Math.min(G.BGM_TRACKS.length, Math.round(level) || 1));
+      if (this.bgmAuto) return this.setBgm(this.bgmLevel - 1);
+      return this.currentBgm();
+    },
+
+    cycleBgm() {
+      if (this.bgmAuto) {
+        this.bgmAuto = false;
+        this.setBgm(this.bgmLevel - 1);
+      } else if (this.bgmIndex + 1 >= G.BGM_TRACKS.length) {
+        this.bgmAuto = true;
+        this.setBgm(this.bgmLevel - 1);
+      } else {
+        this.setBgm(this.bgmIndex + 1);
+      }
+      return { auto: this.bgmAuto, track: this.currentBgm() };
     },
 
     stopBgm() {
-      if (this.bgmTimer) clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-      if (this.bgmGain) {
-        try { this.bgmGain.disconnect(); } catch (err) {}
-      }
-      this.bgmGain = null;
+      this.bgmWantPlay = false;
+      if (this.bgmAudio) this.bgmAudio.pause();
     },
 
     tone(freq, dur, type = 'square', vol = 0.2, slide = 0) {
