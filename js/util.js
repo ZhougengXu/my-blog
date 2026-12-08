@@ -111,10 +111,14 @@
     muted: false,
     master: null,
     noiseBuf: null,
+    bgmTimer: null,
+    bgmStep: 0,
+    bgmGain: null,
 
     init() {
       if (this.ac) {
         if (this.ac.state === 'suspended') this.ac.resume();
+        this.startBgm();
         return;
       }
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -128,6 +132,46 @@
       const data = buf.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
+      this.startBgm();
+    },
+
+    /* 背景音乐：WebAudio 程序化循环，零外部素材，静音时自动跳过节拍 */
+    startBgm() {
+      if (!this.ac || this.bgmTimer) return;
+      const bgm = this.ac.createGain();
+      bgm.gain.value = 0.06;
+      bgm.connect(this.master);
+      this.bgmGain = bgm;
+      const notes = [220, 0, 261.6, 0, 329.6, 0, 261.6, 0, 196, 0, 246.9, 0, 293.7, 0, 246.9, 0];
+      const tick = () => {
+        if (!this.ac || this.bgmGain !== bgm) return;
+        const f = notes[this.bgmStep % notes.length];
+        this.bgmStep++;
+        if (!f || this.muted) return;
+        const t = this.ac.currentTime;
+        const o = this.ac.createOscillator();
+        const env = this.ac.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(1, t + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(env);
+        env.connect(bgm);
+        o.start(t);
+        o.stop(t + 0.24);
+      };
+      tick();
+      this.bgmTimer = setInterval(tick, 260);
+    },
+
+    stopBgm() {
+      if (this.bgmTimer) clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+      if (this.bgmGain) {
+        try { this.bgmGain.disconnect(); } catch (err) {}
+      }
+      this.bgmGain = null;
     },
 
     tone(freq, dur, type = 'square', vol = 0.2, slide = 0) {

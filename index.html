@@ -255,7 +255,22 @@
           </div>
           <div class="board-rule" id="boardRule"></div>
           <div class="board-list" id="boardList"></div>
-          <div class="btns"><button class="btn primary" id="btnBoardBack">返回</button></div>
+          <div class="btns">
+            <button class="btn ghost" id="btnClearBoard">清空战绩</button>
+            <button class="btn primary" id="btnBoardBack">返回</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 清空战绩二次确认 -->
+      <section class="screen hidden" id="s-clear">
+        <div class="panel small-panel">
+          <h2>清空战绩</h2>
+          <p class="sub">将删除本机保存的全部成绩与通关记录，操作不可撤销。</p>
+          <div class="btns col">
+            <button class="btn primary" id="btnClearYes">确认清空</button>
+            <button class="btn ghost" id="btnClearNo">取消</button>
+          </div>
         </div>
       </section>
 

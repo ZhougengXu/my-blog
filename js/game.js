@@ -2796,6 +2796,20 @@
     showScreen(Game.boardFrom);
   }
 
+  /** 清空战绩：先走二次确认面板，确认后才调用 Board.clear(true) */
+  function clearBoard() {
+    const ok = G.Board.clear(true);
+    if (!ok) {
+      toast('本地存储不可用，战绩未能清空', 'bad');
+      return;
+    }
+    Game.lastRunId = null;
+    renderBoard();
+    refreshMenuBest();
+    showScreen('s-board');
+    toast('本地战绩已清空', 'good');
+  }
+
   /** 一局结束（阵亡或通关）时自动写入本地排行榜 */
   function saveRunResult(win) {
     if (Game.scoreSaved) return;
@@ -2891,6 +2905,9 @@
     $('btnBoard').addEventListener('click', () => openBoard('s-menu'));
     $('btnEndBoard').addEventListener('click', () => openBoard('s-end'));
     $('btnBoardBack').addEventListener('click', closeBoard);
+    $('btnClearBoard').addEventListener('click', () => showScreen('s-clear'));
+    $('btnClearNo').addEventListener('click', () => showScreen('s-board'));
+    $('btnClearYes').addEventListener('click', clearBoard);
     document.querySelectorAll('[data-close]').forEach((b) =>
       b.addEventListener('click', () => {
         showScreen('s-menu');
@@ -2924,6 +2941,10 @@
   }
 
   function onKey(e) {
+    if (e.code === 'Escape' && !$('s-clear').classList.contains('hidden')) {
+      showScreen('s-board');
+      return;
+    }
     if (e.code === 'Escape' && !$('s-board').classList.contains('hidden')) {
       closeBoard();
       return;

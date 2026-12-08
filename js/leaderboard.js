@@ -195,6 +195,8 @@
     if (confirm !== true) return false;
     try {
       localStorage.removeItem(KEY);
+      localStorage.removeItem(BACKUP_KEY);
+      resetNotice = '本地战绩已清空';
       return true;
     } catch (err) {
       return false;
