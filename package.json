@@ -1,0 +1,13 @@
+{
+  "name": "school-dungeon-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VC09 教学楼地牢 · 实验5 测试与外部能力（零第三方依赖，仅用 Node 内置模块）",
+  "scripts": {
+    "test:smoke": "node --test tests/smoke.test.js tests/ui.test.js",
+    "test:contract": "node --test tests/contract.test.js",
+    "test": "node --test tests/smoke.test.js tests/ui.test.js tests/contract.test.js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

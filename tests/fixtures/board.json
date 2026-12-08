@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "runs": [
+    { "id": "r8x2k", "score": 2800, "level": 3, "kills": 10, "lv": 2, "weapon": "bow", "win": true, "time": 120, "date": 1730000000000 },
+    { "id": "r7a1m", "score": 1900, "level": 2, "kills": 8, "lv": 2, "weapon": "sword", "win": false, "time": 90, "date": 1729900000000 }
+  ],
+  "total": 2,
+  "wins": 1
+}

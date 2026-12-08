@@ -1,0 +1,77 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-08",
+  "note": "本文件是契约测试的唯一约定来源。测试只读本文件，不读实现代码；实现字段改名应被测试发现。",
+  "failureKinds": [
+    "FORBIDDEN_PATH",
+    "OUT_OF_RANGE",
+    "OUT_OF_SCOPE",
+    "STORAGE_UNAVAILABLE",
+    "VERSION_MISMATCH",
+    "INVALID_INPUT",
+    "UNKNOWN_OP"
+  ],
+  "interfaces": {
+    "board.submit.success": {
+      "fields": {
+        "entry": {
+          "type": "object",
+          "fields": {
+            "id": { "type": "string" },
+            "score": { "type": "number" },
+            "level": { "type": "number" },
+            "time": { "type": "number" },
+            "kills": { "type": "number" },
+            "lv": { "type": "number" },
+            "weapon": { "type": "string", "enum": ["bow", "sword", "axe", "staff"] },
+            "win": { "type": "boolean" },
+            "date": { "type": "number" }
+          }
+        },
+        "rank": { "type": "number|null" },
+        "total": { "type": "number" },
+        "isBest": { "type": "boolean" },
+        "stored": { "type": "boolean" }
+      }
+    },
+    "tool.score.success": {
+      "fields": {
+        "ok": { "type": "boolean", "const": true },
+        "tool": { "type": "string" },
+        "data": {
+          "type": "object",
+          "fields": {
+            "formula": { "type": "string" },
+            "total": { "type": "number" },
+            "breakdown": {
+              "type": "object",
+              "fields": {
+                "level": { "type": "number" },
+                "kills": { "type": "number" },
+                "lv": { "type": "number" },
+                "time": { "type": "number" },
+                "bonus": { "type": "number" }
+              }
+            },
+            "weapon": { "type": "string", "enum": ["bow", "sword", "axe", "staff"] },
+            "win": { "type": "boolean" }
+          }
+        },
+        "error": { "type": "null" }
+      }
+    },
+    "tool.error": {
+      "fields": {
+        "ok": { "type": "boolean", "const": false },
+        "tool": { "type": "string" },
+        "error": {
+          "type": "object",
+          "fields": {
+            "code": { "type": "string", "enumRef": "failureKinds" },
+            "message": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

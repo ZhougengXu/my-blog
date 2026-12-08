@@ -1,0 +1,30 @@
+{
+  "tool": "gdtool",
+  "version": "1.0.0",
+  "description": "VC09 教学楼地牢本地只读工具：读取本组测试夹具中的游戏状态/榜单快照，或按约定公式计算得分。仅供课堂演示，不访问网络、不读取项目外路径。",
+  "root": ".",
+  "dataDir": "tests/fixtures",
+  "log": "tools/call-log.jsonl",
+  "allow": [
+    {
+      "op": "score",
+      "desc": "按 docs/contract.json 约定公式计算本局得分，纯计算不读文件",
+      "params": ["level", "kills", "lv", "time", "win", "weapon"]
+    },
+    {
+      "op": "state",
+      "desc": "读取 tests/fixtures/state.json 的当局状态快照（只读）",
+      "params": ["name"]
+    },
+    {
+      "op": "board",
+      "desc": "读取 tests/fixtures/board.json 的榜单快照摘要（只读）",
+      "params": ["name"]
+    }
+  ],
+  "deny": [
+    { "op": "env", "reason": "FORBIDDEN_PATH：不读取 .env 或任何凭据文件" },
+    { "op": "path", "reason": "FORBIDDEN_PATH：拒绝项目根目录以外的路径" },
+    { "op": "answer", "reason": "OUT_OF_SCOPE：不代做作业、不提供作业答案" }
+  ]
+}

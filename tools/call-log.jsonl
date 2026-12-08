@@ -1,0 +1,3 @@
+{"time":"2026-12-08 17:05:09","tool":"gdtool","op":"score","params":{"level":"3","kills":"10","lv":"2","time":"120","win":"true"},"result":"OK","code":null,"summary":"返回 成功 字段"}
+{"time":"2026-12-08 17:05:09","tool":"gdtool","op":"env","params":{"path":".env"},"result":"REJECTED","code":"FORBIDDEN_PATH","summary":"FORBIDDEN_PATH"}
+{"time":"2026-12-08 17:05:09","tool":"gdtool","op":"answer","params":{"q":"第4题答案"},"result":"REJECTED","code":"OUT_OF_SCOPE","summary":"OUT_OF_SCOPE"}
