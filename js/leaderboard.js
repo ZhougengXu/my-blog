@@ -147,6 +147,11 @@
    * @returns {{entry:Object, rank:number|null, total:number, isBest:boolean, stored:boolean}}
    */
   Board.submit = (run) => {
+    /* 入参校验：非对象入参按约定回落为空对象，避免抛异常导致结算空白页 */
+    if (!run || typeof run !== 'object' || Array.isArray(run)) {
+      console.warn('[board.submit] WARN invalid run -> fallback to defaults');
+      run = {};
+    }
     if (run && (!Object.prototype.hasOwnProperty.call(run, 'win') || 'won' in run)) {
       console.warn(
         '[board.submit] WARN missing win -> fallback false (check caller key name) keys=' +

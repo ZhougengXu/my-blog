@@ -40,3 +40,13 @@ test('S3 失败路径：非法字段回落且重复提交只入账一次', () =>
   assert.equal(again.total, 1);
   assert.ok(before >= 1);
 });
+
+test('S4 失败路径：空/非法入参被校验并回落，不抛异常出空白页', () => {
+  const { G, warnings } = loadGame();
+  let res;
+  assert.doesNotThrow(() => { res = G.Board.submit(null); });
+  assert.equal(res.entry.level, 1);
+  assert.equal(res.entry.weapon, 'bow');
+  assert.equal(res.stored, true);
+  assert.ok(warnings.some((w) => /invalid run/.test(w)));
+});
