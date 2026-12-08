@@ -18,6 +18,10 @@ test('U1 主路径控件钩子齐全，无缺图与空白页风险', () => {
     assert.ok(html.includes('id="' + id + '"'), 'index.html 缺少控件 ' + id);
   }
   assert.ok(html.includes('data-weapon="bow"'));
+  assert.ok(html.includes('data-gender="male"') && html.includes('data-gender="female"'));
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/hero.png')), '缺少男角色精灵表 assets/hero.png');
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/hero-female.png')), '缺少女角色精灵表 assets/hero-female.png');
+  assert.ok(game.includes('setGender') && game.includes('HEROES'));
   assert.ok(game.includes('data-kind="skill"') && game.includes('data-kind="passive"'));
   assert.ok(html.includes('id="questTxt"') && game.includes('清除小怪'));
   const { G } = require('./harness').loadGame();

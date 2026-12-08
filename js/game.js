@@ -66,6 +66,20 @@
     },
   };
 
+  // 可选主角：仅影响外观与档案文案，属性与玩法完全一致
+  const HEROES = {
+    male: {
+      name: '银发剑士',
+      en: 'SILVER VANGUARD',
+      desc: '持剑闯入深夜教学楼的转学生。近战挥砍时，剑刃逐帧扫过敌人才会命中；空挥只有动作与风声。',
+    },
+    female: {
+      name: '红帽学徒',
+      en: 'CRIMSON APPRENTICE',
+      desc: '戴红帽溜进教学楼的见习法师。身形轻、出手快；不论换什么武器，帽子都不会掉。',
+    },
+  };
+
   const SKILLS = [
     { id: 'heal', name: '治疗术', cat: '治疗', cost: 45, cd: 8, desc: '立刻回复 34 点生命，并在 2 秒内继续回血。' },
     { id: 'regen', name: '回春术', cat: '治疗', cost: 65, cd: 21, desc: '持续 8 秒，每秒回复 5 点生命；期间受到伤害会立即打断，重复释放仅刷新时长。' },
@@ -150,6 +164,7 @@
     state: 'menu',
     level: 1,
     weapon: 'bow',
+    gender: 'male',
     player: null,
     enemies: [],
     projectiles: [],
@@ -2908,8 +2923,35 @@
     toast('背景音乐：' + r.track.title + (r.auto ? ' · 随关卡' : ' · 手动'));
   }
 
-  function initMenu() {
+  /** 切换主角外观：只改精灵表与档案文案，属性不变 */
+  function setGender(g, silent) {
+    Game.gender = Art.setHeroGender(g);
+    const info = HEROES[Game.gender];
+    const nameEl = $('heroName');
+    if (nameEl) nameEl.innerHTML = info.name + ' <em>' + info.en + '</em>';
+    const descEl = $('heroDesc');
+    if (descEl) descEl.textContent = info.desc;
+    document.querySelectorAll('.gbtn').forEach((b) => {
+      const on = b.dataset.gender === Game.gender;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     Art.heroPortrait($('heroPortrait'));
+    document.querySelectorAll('.wcard').forEach((card) => {
+      const prev = card.querySelector('.wprev');
+      if (prev) Art.preview(prev, card.dataset.weapon);
+    });
+    if (!silent) Sfx.play('select');
+  }
+
+  function initMenu() {
+    setGender(Game.gender, true);
+    document.querySelectorAll('.gbtn').forEach((b) => {
+      b.addEventListener('click', () => {
+        Sfx.init();
+        setGender(b.dataset.gender);
+      });
+    });
     document.querySelectorAll('.wcard').forEach((card) => {
       const wid = card.dataset.weapon;
       const prev = card.querySelector('.wprev');

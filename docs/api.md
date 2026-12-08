@@ -46,5 +46,6 @@
 - 音效由 `G.SFX_FILES` 登记 15 个 `assets/sfx/*.wav`（`shoot`/`bow`/`slash`/`heavy`/`magic`/`hit`/`kill`/`hurt`/`dash`/`levelup`/`boss`/`clear`/`select`/`deny`/`explode`）；`Sfx.initSfx()` 为每个事件准备 3 个 `Audio` 实例支持连发，优先播放外部文件，素材缺失或加载失败回退 WebAudio 合成音；`Sfx.setMuted()` 同步静音。
 - 独立美术素材位于 `assets/art/`：`enemies/*.png`（32×32×6 帧）、`bosses/*.png`（96×96×6 帧）、`tiles/<主题>/*.png`（8×8）、`props/<主题>/*.png` 与 `blocks/pillar-*.png`（按世界尺寸绘制，另有 `@2x` 备用）、`weapons/*.png`（32×32，握持点 (10,16)，另有 `@4x` 备用）；`js/art.js`/`js/level.js` 优先加载图片，未就绪或失败回退程序化绘制，图片加载完成后重烘焙当前地图；`A.weapon` 的贴图同样带程序化回退，法杖呼吸光仍由 `A.glow` 叠加。
 - 进度提示由 `questTxt` 承担：未进 Boss 房显示「清除小怪 n/N」，Boss 房显示首领名。
+- 主角外观：`assets/hero.png`（男）与 `assets/hero-female.png`（女）均为 832×1344、13×64 × 21×64 网格；`Art.setHeroGender('male'|'female')` 切换，`A.heroGender()` 读取；开场按钮 `data-gender` 触发 `setGender()`，同时刷新立绘、档案文案与 4 张武器预览；女图未就绪或缺失时回退男角色，属性不受影响。
 - WebKit 静态兼容：JS 无可选链/空值合并等新语法，`AudioContext` 有 `webkitAudioContext` 回退，`m4a`/`wav` 用 `window.Audio` 播放，CSS 模糊带 `-webkit-` 前缀；Safari/Firefox 仅静态审查，真机未测。
 - 当前构建中门的状态以进度提示与流程切换表达，早期报告中的 `door_locked`/`door_open` 贴图尚未实现，不得据此写测试。

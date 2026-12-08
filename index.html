@@ -92,8 +92,12 @@
           <div class="hero-bar">
             <canvas id="heroPortrait" width="44" height="44"></canvas>
             <div class="hero-meta">
-              <div class="hero-name">银发剑士 <em>SILVER VANGUARD</em></div>
-              <div class="hero-desc">持剑闯入深夜教学楼的转学生。近战挥砍时，剑刃逐帧扫过敌人才会命中；空挥只有动作与风声。</div>
+              <div class="hero-name" id="heroName">银发剑士 <em>SILVER VANGUARD</em></div>
+              <div class="hero-desc" id="heroDesc">持剑闯入深夜教学楼的转学生。近战挥砍时，剑刃逐帧扫过敌人才会命中；空挥只有动作与风声。</div>
+            </div>
+            <div class="gender" id="genderPick" role="group" aria-label="选择角色">
+              <button class="gbtn active" data-gender="male" aria-pressed="true">男</button>
+              <button class="gbtn" data-gender="female" aria-pressed="false">女</button>
             </div>
           </div>
           <div class="menu-best">历史最佳：<b id="menuBest">暂无记录</b></div>

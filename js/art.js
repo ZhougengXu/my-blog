@@ -145,12 +145,23 @@
   };
 
   /* ---------------- 角色立绘：外部 sprite sheet ---------------- */
-  // hero.png 为 64×64 网格；每 4 行一组，行序：背面(上) / 左 / 正面(下) / 右
-  const heroSheet = new Image();
-  let heroReady = false;
-  heroSheet.onload = () => { heroReady = true; };
-  heroSheet.src = 'assets/hero.png';
-  A.heroReady = () => heroReady;
+  // 两张 64×64 网格表（13 列 × 21 行）；每 4 行一组，行序：背面(上) / 左 / 正面(下) / 右
+  // male = assets/hero.png，female = assets/hero-female.png；缺图或未就绪时回退男角色。
+  const heroSheets = { male: new Image(), female: new Image() };
+  heroSheets.male.src = 'assets/hero.png';
+  heroSheets.female.src = 'assets/hero-female.png';
+  Object.keys(heroSheets).forEach((k) => {
+    const img = heroSheets[k];
+    img.onload = () => { img.ready = true; };
+  });
+  let heroGender = 'male';
+  const heroSheet = () => (heroSheets[heroGender].ready ? heroSheets[heroGender] : heroSheets.male);
+  A.heroGender = () => heroGender;
+  A.setHeroGender = (g) => {
+    heroGender = g === 'female' ? 'female' : 'male';
+    return heroGender;
+  };
+  A.heroReady = () => heroSheet().ready;
 
   const HERO_SET = {
     idle: { rows: [0, 1, 2, 3], frames: 7 },
@@ -273,7 +284,8 @@
 
   /** 玩家角色：使用 sprite sheet 的待机 / 行走 / 挥砍帧 */
   A.player = (ctx, p) => {
-    if (!heroReady) return fallbackPlayer(ctx, p);
+    const sheet = heroSheet();
+    if (!sheet.ready) return fallbackPlayer(ctx, p);
     const x = Math.round(p.x);
     const y = Math.round(p.y);
     const f = heroFrame(p);
@@ -283,7 +295,7 @@
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     // 图内脚底约在 y=63，令其对齐世界坐标 (x, y)
-    ctx.drawImage(heroSheet, f.col * 64, f.row * 64, 64, 64, x - 32 * s, y - 63 * s, 64 * s, 64 * s);
+    ctx.drawImage(sheet, f.col * 64, f.row * 64, 64, 64, x - 32 * s, y - 63 * s, 64 * s, 64 * s);
     ctx.restore();
 
     // 弓 / 法杖仍需叠加显示以区分武器；挥砍帧自带剑，近战挥砍时不叠加
@@ -302,6 +314,8 @@
   A.heroPortrait = (canvas) => {
     if (!canvas) return;
     const draw = () => {
+      const sheet = heroSheet();
+      if (!sheet.ready) return;
       const c = canvas.getContext('2d');
       const w = canvas.width;
       const h = canvas.height;
@@ -313,10 +327,10 @@
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
       // 正面待机帧（第 3 行第 1 格），保证立绘露出双眼
-      c.drawImage(heroSheet, 0, HERO_FRONT * 64, 64, 64, 0, 0, w, h);
+      c.drawImage(sheet, 0, HERO_FRONT * 64, 64, 64, 0, 0, w, h);
     };
-    if (heroReady) draw();
-    else heroSheet.addEventListener('load', draw, { once: true });
+    draw();
+    if (!heroSheet().ready) heroSheet().addEventListener('load', draw, { once: true });
   };
 
   /* ---------------- 小怪（本地坐标：脚底为 0,0） ---------------- */
