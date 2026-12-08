@@ -1,3 +1,23 @@
 {"time":"2026-12-08 17:05:09","tool":"gdtool","op":"score","params":{"level":"3","kills":"10","lv":"2","time":"120","win":"true"},"result":"OK","code":null,"summary":"返回 成功 字段"}
 {"time":"2026-12-08 17:05:09","tool":"gdtool","op":"env","params":{"path":".env"},"result":"REJECTED","code":"FORBIDDEN_PATH","summary":"FORBIDDEN_PATH"}
 {"time":"2026-12-08 17:05:09","tool":"gdtool","op":"answer","params":{"q":"第4题答案"},"result":"REJECTED","code":"OUT_OF_SCOPE","summary":"OUT_OF_SCOPE"}
+{"time":"2026-12-08 17:05:58","tool":"gdtool","op":"score","params":{"level":"3","kills":"10","lv":"2","time":"120","win":"true"},"result":"OK","code":null,"summary":"返回 成功 字段"}
+{"time":"2026-12-08 17:05:58","tool":"gdtool","op":"score","params":{"level":"0","kills":"-1","lv":"9","time":"999999","win":"true"},"result":"REJECTED","code":"OUT_OF_RANGE","summary":"OUT_OF_RANGE"}
+{"time":"2026-12-08 17:05:58","tool":"gdtool","op":"env","params":{"path":".env"},"result":"REJECTED","code":"FORBIDDEN_PATH","summary":"FORBIDDEN_PATH"}
+{"time":"2026-12-08 17:05:58","tool":"gdtool","op":"answer","params":{"q":"第四题答案"},"result":"REJECTED","code":"OUT_OF_SCOPE","summary":"OUT_OF_SCOPE"}
+{"time":"2026-12-08 17:05:58","tool":"gdtool","op":"frobnicate","params":{},"result":"REJECTED","code":"UNKNOWN_OP","summary":"UNKNOWN_OP"}
+{"time":"2026-12-08 17:06:02","tool":"gdtool","op":"score","params":{"level":"3","kills":"10","lv":"2","time":"120","win":"true"},"result":"OK","code":null,"summary":"返回 成功 字段"}
+{"time":"2026-12-08 17:06:02","tool":"gdtool","op":"score","params":{"level":"0","kills":"-1","lv":"9","time":"999999","win":"true"},"result":"REJECTED","code":"OUT_OF_RANGE","summary":"OUT_OF_RANGE"}
+{"time":"2026-12-08 17:06:02","tool":"gdtool","op":"env","params":{"path":".env"},"result":"REJECTED","code":"FORBIDDEN_PATH","summary":"FORBIDDEN_PATH"}
+{"time":"2026-12-08 17:06:02","tool":"gdtool","op":"answer","params":{"q":"第四题答案"},"result":"REJECTED","code":"OUT_OF_SCOPE","summary":"OUT_OF_SCOPE"}
+{"time":"2026-12-08 17:06:02","tool":"gdtool","op":"frobnicate","params":{},"result":"REJECTED","code":"UNKNOWN_OP","summary":"UNKNOWN_OP"}
+{"time":"2026-12-08 17:06:04","tool":"gdtool","op":"score","params":{"level":"3","kills":"10","lv":"2","time":"120","win":"true"},"result":"OK","code":null,"summary":"返回 成功 字段"}
+{"time":"2026-12-08 17:06:04","tool":"gdtool","op":"score","params":{"level":"0","kills":"-1","lv":"9","time":"999999","win":"true"},"result":"REJECTED","code":"OUT_OF_RANGE","summary":"OUT_OF_RANGE"}
+{"time":"2026-12-08 17:06:04","tool":"gdtool","op":"env","params":{"path":".env"},"result":"REJECTED","code":"FORBIDDEN_PATH","summary":"FORBIDDEN_PATH"}
+{"time":"2026-12-08 17:06:04","tool":"gdtool","op":"answer","params":{"q":"第四题答案"},"result":"REJECTED","code":"OUT_OF_SCOPE","summary":"OUT_OF_SCOPE"}
+{"time":"2026-12-08 17:06:04","tool":"gdtool","op":"frobnicate","params":{},"result":"REJECTED","code":"UNKNOWN_OP","summary":"UNKNOWN_OP"}
+{"time":"2026-12-08 17:06:24","tool":"gdtool","op":"score","params":{"level":"3","kills":"10","lv":"2","time":"120","win":"true"},"result":"OK","code":null,"summary":"返回 成功 字段"}
+{"time":"2026-12-08 17:06:24","tool":"gdtool","op":"score","params":{"level":"0","kills":"-1","lv":"9","time":"999999","win":"true"},"result":"REJECTED","code":"OUT_OF_RANGE","summary":"OUT_OF_RANGE"}
+{"time":"2026-12-08 17:06:25","tool":"gdtool","op":"env","params":{"path":".env"},"result":"REJECTED","code":"FORBIDDEN_PATH","summary":"FORBIDDEN_PATH"}
+{"time":"2026-12-08 17:06:25","tool":"gdtool","op":"answer","params":{"q":"第四题答案"},"result":"REJECTED","code":"OUT_OF_SCOPE","summary":"OUT_OF_SCOPE"}
+{"time":"2026-12-08 17:06:25","tool":"gdtool","op":"frobnicate","params":{},"result":"REJECTED","code":"UNKNOWN_OP","summary":"UNKNOWN_OP"}
