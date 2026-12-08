@@ -1,0 +1,46 @@
+# VC09 教学楼地牢 · 接口与工具约定（实验 5 更新）
+
+> 更新日期：2026-12-08。机器可读版本见 `docs/contract.json`，契约测试只读后者。
+> 本文件供人阅读与跨成员同步；两者字段不一致时以 `docs/contract.json` 为准并修正本文件。
+
+## 1. Board.submit(run) — 结算入账
+
+由 `js/game.js` 在阵亡或通关时调用一次，`js/leaderboard.js` 实现。
+
+入参 `run` 必须提供：`level`（整数 ≥1）、`time`（整数 ≥0，秒）、`kills`（整数 ≥0）、
+`lv`（整数 ≥1）、`weapon`（`bow`/`sword`/`axe`/`staff`）、`win`（布尔）。
+`score` 不由调用方传入，按约定公式在写入时计算。空对象或 `null` 按默认值回落，不抛异常。
+
+成功返回 `{ entry, rank, total, isBest, stored }`：
+
+- `entry`：规范化记录，字段 `id, score, level, time, kills, lv, weapon, win, date`；
+- `rank`：名次整数，未进前 20 为 `null`；
+- `total`：累计总局数；`isBest`：是否历史第一；`stored`：是否写入成功。
+
+失败：`localStorage` 不可写时 `stored=false`，`entry` 照常返回但不入库，提示「本地存储不可用，本局成绩未能保存」。
+版本不符时备份原数据并重置，提示「存档版本不兼容，已重置」。同一局由 `scoreSaved` 防重复入账。
+
+## 2. gdtool — 本地只读工具
+
+源码 `tools/gdtool.js`，边界 `tools/registry.json`，日志 `tools/call-log.jsonl`。运行 `node tools/gdtool.js <op> [--key value ...]`。
+
+允许（只读、来源可说明）：
+
+| 操作 | 作用 | 关键参数 |
+| --- | --- | --- |
+| `score` | 按约定公式计算得分，纯计算不读文件 | `level kills lv time win weapon` |
+| `state` | 读取 `tests/fixtures/state.json` 的当局状态快照 | `name`（可选） |
+| `board` | 读取 `tests/fixtures/board.json` 的榜单快照摘要 | `name`（可选） |
+
+拒绝：`env`（读 `.env`/凭据）、`path`（项目外路径）、`answer`（索要作业答案）、未知操作。
+失败种类仅限 `FORBIDDEN_PATH`、`OUT_OF_RANGE`、`OUT_OF_SCOPE`、`UNKNOWN_OP`，均在 `docs/contract.json` 的 `failureKinds` 内。
+
+成功返回 `{ ok: true, tool, data, error: null }`；失败返回 `{ ok: false, tool, error: { code, message } }`。
+日志字段：时间、工具、操作、参数摘要（含疑似密钥的键一律写 `[已删除]`）、结果、失败种类。
+
+## 3. UI 装配约定
+
+- 武器卡用 `data-weapon`；商店按钮用 `data-kind`（`skill`/`passive`）加 `data-id`；控件 `id` 见 `index.html`。
+- 操作文案单一来源 `G.CONTROLS`（`js/util.js`），`G.controlsHtml()` / `G.controlsText()` 供开始界面与 HUD 共用。
+- 进度提示由 `questTxt` 承担：未进 Boss 房显示「清除小怪 n/N」，Boss 房显示首领名。
+- 当前构建中门的状态以进度提示与流程切换表达，早期报告中的 `door_locked`/`door_open` 贴图尚未实现，不得据此写测试。
