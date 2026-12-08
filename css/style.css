@@ -275,6 +275,7 @@ html, body {
   pointer-events: auto;
   background:
     radial-gradient(ellipse at 50% 40%, rgba(20, 27, 38, .92), rgba(4, 6, 10, .97) 70%);
+  -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   animation: fadeIn .22s ease;
 }

@@ -44,4 +44,5 @@
 - 操作文案单一来源 `G.CONTROLS`（`js/util.js`），`G.controlsHtml()` / `G.controlsText()` 供开始界面与 HUD 共用。
 - 背景音乐由 `G.BGM_TRACKS` 登记五首 `assets/bgm-1..5.m4a`，依次对应五关（迷茫/期待/澎湃/艰涩/曙光）；默认 `bgmAuto=true` 随关卡切换，`btnTrack` / `btnTrackMenu` 或 `B` 键循环手动选曲，第五首后回到自动；`Sfx.setMuted()` 同步静音。
 - 进度提示由 `questTxt` 承担：未进 Boss 房显示「清除小怪 n/N」，Boss 房显示首领名。
+- WebKit 静态兼容：JS 无可选链/空值合并等新语法，`AudioContext` 有 `webkitAudioContext` 回退，`m4a` 用 `window.Audio` 播放，CSS 模糊带 `-webkit-` 前缀；Safari/Firefox 仅静态审查，真机未测。
 - 当前构建中门的状态以进度提示与流程切换表达，早期报告中的 `door_locked`/`door_open` 贴图尚未实现，不得据此写测试。
