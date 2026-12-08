@@ -44,7 +44,7 @@
 - 操作文案单一来源 `G.CONTROLS`（`js/util.js`），`G.controlsHtml()` / `G.controlsText()` 供开始界面与 HUD 共用。
 - 背景音乐由 `G.BGM_TRACKS` 登记五首 `assets/bgm-1..5.m4a`，依次对应五关（迷茫/期待/澎湃/艰涩/曙光）；默认 `bgmAuto=true` 随关卡切换，`btnTrack` / `btnTrackMenu` 或 `B` 键循环手动选曲，第五首后回到自动；`Sfx.setMuted()` 同步静音。
 - 音效由 `G.SFX_FILES` 登记 15 个 `assets/sfx/*.wav`（`shoot`/`bow`/`slash`/`heavy`/`magic`/`hit`/`kill`/`hurt`/`dash`/`levelup`/`boss`/`clear`/`select`/`deny`/`explode`）；`Sfx.initSfx()` 为每个事件准备 3 个 `Audio` 实例支持连发，优先播放外部文件，素材缺失或加载失败回退 WebAudio 合成音；`Sfx.setMuted()` 同步静音。
-- 独立美术素材位于 `assets/art/`：`enemies/*.png`（32×32×6 帧）、`bosses/*.png`（96×96×6 帧）、`tiles/<主题>/*.png`（8×8）、`props/<主题>/*.png` 与 `blocks/pillar-*.png`（按世界尺寸绘制，另有 `@2x` 备用）；`js/art.js`/`js/level.js` 优先加载图片，未就绪或失败回退程序化绘制，图片加载完成后重烘焙当前地图。
+- 独立美术素材位于 `assets/art/`：`enemies/*.png`（32×32×6 帧）、`bosses/*.png`（96×96×6 帧）、`tiles/<主题>/*.png`（8×8）、`props/<主题>/*.png` 与 `blocks/pillar-*.png`（按世界尺寸绘制，另有 `@2x` 备用）、`weapons/*.png`（32×32，握持点 (10,16)，另有 `@4x` 备用）；`js/art.js`/`js/level.js` 优先加载图片，未就绪或失败回退程序化绘制，图片加载完成后重烘焙当前地图；`A.weapon` 的贴图同样带程序化回退，法杖呼吸光仍由 `A.glow` 叠加。
 - 进度提示由 `questTxt` 承担：未进 Boss 房显示「清除小怪 n/N」，Boss 房显示首领名。
 - WebKit 静态兼容：JS 无可选链/空值合并等新语法，`AudioContext` 有 `webkitAudioContext` 回退，`m4a`/`wav` 用 `window.Audio` 播放，CSS 模糊带 `-webkit-` 前缀；Safari/Firefox 仅静态审查，真机未测。
 - 当前构建中门的状态以进度提示与流程切换表达，早期报告中的 `door_locked`/`door_open` 贴图尚未实现，不得据此写测试。

@@ -66,7 +66,29 @@
     staff: '#7a5a3a',
   };
 
+  // 外部武器贴图：32×32，握持点固定在 (10,16)；未加载或失败时回退下面的程序化绘制。
+  const WEAPON_ORIGIN = { x: 10, y: 16 };
+  const weaponSheets = Object.create(null);
+  ['bow', 'sword', 'axe', 'staff'].forEach((id) => {
+    const img = new Image();
+    img.src = 'assets/art/weapons/' + id + '.png';
+    img.onload = () => { img.ready = true; };
+    weaponSheets[id] = img;
+  });
+
   A.weapon = (ctx, id, t) => {
+    const img = weaponSheets[id];
+    if (img && img.ready) {
+      if (id === 'staff') {
+        const p = 1 + Math.sin((t || 0) * 4) * 0.2;
+        A.glow(ctx, 9, 0, 7 * p, 'rgba(120,200,255,.5)', 0.4);
+      }
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, -WEAPON_ORIGIN.x, -WEAPON_ORIGIN.y);
+      ctx.restore();
+      return;
+    }
     if (id === 'sword') {
       R(ctx, -3, -1, 5, 2, '#43301f');
       R(ctx, 2, -4, 2, 8, '#b9863f');

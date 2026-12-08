@@ -34,6 +34,7 @@ test('U1 主路径控件钩子齐全，无缺图与空白页风险', () => {
     ['assets/art/enemies', ['slime', 'skeleton', 'archer', 'zombie', 'ghost', 'lich']],
     ['assets/art/bosses', ['dragon', 'demon', 'mage', 'mech', 'augment']],
     ['assets/art/blocks', ['pillar-plain', 'pillar-fire', 'pillar-ice', 'pillar-wood', 'pillar-earth', 'pillar-water']],
+    ['assets/art/weapons', ['bow', 'sword', 'axe', 'staff']],
   ];
   artGroups.forEach(([dir, names]) => {
     names.forEach((name) => {
