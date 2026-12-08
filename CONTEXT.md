@@ -19,7 +19,7 @@
 - 持久化：仅 `localStorage` 键 `school_dungeon_board_v1`；有版本校验、结构校验、备份与 `stored=false` 失败返回；同一局由 `scoreSaved` 防重复入账。
 - 本期新增：`tests/`（Node 内置 `node:test`，零第三方依赖）、`tools/gdtool.js`（本地只读工具）、`docs/contract.json`（机器可读契约）、`docs/api.md`、`tools/registry.json`（工具边界）。`package.json` 提供 `npm test`、`npm run test:smoke`、`npm run test:contract`。
 - 已验证：测试共 9 条全部通过——冒烟 4 条（主路径 1、失败路径 3）、UI 装配 2 条（主路径 1、失败路径 1）、契约 3 组；工具成功调用与越权/越界拒绝各留有调用记录。工具失败种类仅限约定内 4 类：OUT_OF_RANGE、FORBIDDEN_PATH、OUT_OF_SCOPE、UNKNOWN_OP。
-- 仍未完成：背景音乐未接入（beat 音视频未剪辑转码）；独立美术稿与外部音效未替换（现为 `art.js` 程序化绘制 + WebAudio 合成）；「清空战绩」只有内部函数、无界面确认入口；Firefox/Safari 未做兼容通检。
+- 仍未完成：背景音乐未接入（beat 音视频未剪辑转码）；独立美术稿与外部音效未替换（现为唯一位图 `assets/hero.png` 加 `art.js` 程序化绘制、WebAudio 合成）；「清空战绩」只有内部函数、无界面确认入口；Firefox/Safari 未做兼容通检。
 
 ## 三、约定
 
