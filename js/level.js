@@ -214,29 +214,92 @@
     );
   };
 
+  /**
+   * 精确的圆形可站立判定：圆与所有实心格(含桌椅/石柱)都不相交。
+   * circleHitsWall 只采样 6 个点，斜角处会漏判；刷怪与脱困都必须用这个，
+   * 否则怪物一旦刷在桌椅边上就会与家具重叠、此后任何方向都走不动。
+   */
+  L.freeAt = (x, y, r) => {
+    const cur = L.cur;
+    if (!cur) return false;
+    const rr = Math.max(0, r || 0);
+    const tx0 = Math.floor((x - rr) / TS);
+    const tx1 = Math.floor((x + rr) / TS);
+    const ty0 = Math.floor((y - rr) / TS);
+    const ty1 = Math.floor((y + rr) / TS);
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        if (tx < 0 || ty < 0 || tx >= cur.w || ty >= cur.h) return false;
+        if (cur.tiles[ty * cur.w + tx] !== 1) continue;
+        const nx = G.clamp(x, tx * TS, tx * TS + TS);
+        const ny = G.clamp(y, ty * TS, ty * TS + TS);
+        const ddx = x - nx;
+        const ddy = y - ny;
+        if (ddx * ddx + ddy * ddy < rr * rr) return false;
+      }
+    }
+    return true;
+  };
+
+  /** 从 (x,y) 向外按格中心找最近的、能容纳半径 r 的落脚点 */
+  L.findFreeSpot = (x, y, r, ringMax) => {
+    const cur = L.cur;
+    if (!cur) return null;
+    const maxRing = ringMax === undefined ? 3 : ringMax;
+    const tx = Math.floor(x / TS);
+    const ty = Math.floor(y / TS);
+    for (let ring = 0; ring <= maxRing; ring++) {
+      for (let dy = -ring; dy <= ring; dy++) {
+        for (let dx = -ring; dx <= ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+          const px = (tx + dx) * TS + 4;
+          const py = (ty + dy) * TS + 4;
+          if (!L.solidTile(px, py) && L.freeAt(px, py, r)) return { x: px, y: py };
+        }
+      }
+    }
+    return null;
+  };
+
   /** 带滑动的移动：先 X 后 Y，撞墙就贴着墙滑 */
   L.move = (e, dx, dy, ghost) => {
     if (ghost) {
       e.x += dx;
       e.y += dy;
+      // 穿墙怪也不能飘出地图，否则玩家永远看不到、打不到它
+      const cur = L.cur;
+      if (cur) {
+        e.x = G.clamp(e.x, TS / 2, cur.w * TS - TS / 2);
+        e.y = G.clamp(e.y, TS / 2, cur.h * TS - TS / 2);
+      }
       return;
     }
+    // 已经与实心格重叠（刷怪/击退/家具边缘造成）⇒ 先就近挪到空位，
+    // 不然下面每个方向都会被判定为撞墙，怪物会永久卡死
+    if (!L.freeAt(e.x, e.y, e.r)) {
+      const spot = L.findFreeSpot(e.x, e.y, e.r, 3);
+      if (spot) {
+        e.x = spot.x;
+        e.y = spot.y;
+        return;
+      }
+    }
     if (dx) {
-      if (!L.circleHitsWall(e.x + dx, e.y, e.r)) e.x += dx;
+      if (L.freeAt(e.x + dx, e.y, e.r)) e.x += dx;
       else {
         const sub = Math.sign(dx);
         for (let i = 0; i < Math.abs(dx); i++) {
-          if (L.circleHitsWall(e.x + sub, e.y, e.r)) break;
+          if (!L.freeAt(e.x + sub, e.y, e.r)) break;
           e.x += sub;
         }
       }
     }
     if (dy) {
-      if (!L.circleHitsWall(e.x, e.y + dy, e.r)) e.y += dy;
+      if (L.freeAt(e.x, e.y + dy, e.r)) e.y += dy;
       else {
         const sub = Math.sign(dy);
         for (let i = 0; i < Math.abs(dy); i++) {
-          if (L.circleHitsWall(e.x, e.y + sub, e.r)) break;
+          if (!L.freeAt(e.x, e.y + sub, e.r)) break;
           e.y += sub;
         }
       }
@@ -519,7 +582,9 @@
       if (ri === 0) return; // 出生房间保持空旷
       const style = cur.conf.theme;
       if (style === 'classroom') {
-        for (let ty = r.y + 2; ty < r.y + r.h - 2; ty += 3) {
+        // 行距 4 格：桌椅只占上两行，下面留出 2 格宽过道——
+        // 玩家半径 3.6、怪物半径 4.2~5，1 格缝隙怪物挤不进去，会形成死路
+        for (let ty = r.y + 2; ty < r.y + r.h - 2; ty += 4) {
           for (let tx = r.x + 2; tx < r.x + r.w - 3; tx += 4) {
             addProp(cur, tx, ty, 2, 1, 'desk');
             addProp(cur, tx, ty + 1, 1, 1, 'chair');

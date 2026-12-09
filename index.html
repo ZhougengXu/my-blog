@@ -54,6 +54,22 @@
         </div>
       </div>
 
+      <!-- 实时小地图：右上角，红点追踪首领；N 或右上角 × 可关闭 -->
+      <div class="minimap" id="minimap">
+        <div class="mm-head">
+          <span>小地图</span>
+          <em id="mmStage">一层 · 走廊</em>
+          <button id="btnMapHide" class="mm-close" title="关闭小地图 (N)" aria-label="关闭小地图">×</button>
+        </div>
+        <canvas id="minimapCv" width="296" height="176"></canvas>
+        <div class="mm-legend">
+          <span><i class="mdot boss"></i>首领</span>
+          <span><i class="mdot me"></i>你</span>
+          <span class="mm-key">N 开关</span>
+        </div>
+      </div>
+      <button id="btnMapShow" class="map-show hidden" title="打开小地图 (N)">小地图</button>
+
       <div class="hud-skills">
         <div class="slot" id="slotQ">
           <div class="key">Q</div>
@@ -167,6 +183,7 @@
                 <li><b>Q / E</b><span>主技能与武器专属副技能，消耗能量</span></li>
                 <li><b>P / Esc</b><span>暂停游戏</span></li>
                 <li><b>B</b><span>循环切换背景音乐，回到自动后随关卡变更</span></li>
+                <li><b>N</b><span>开 / 关右上角小地图，红点实时标记首领位置（瞬移后也会跟着移动）</span></li>
               </ul>
             </div>
             <div class="doc-col">

@@ -243,6 +243,11 @@
       bossName: $('bossName'),
       bossFill: $('bossFill'),
       bossHpTxt: $('bossHpTxt'),
+      minimap: $('minimap'),
+      minimapCv: $('minimapCv'),
+      mmStage: $('mmStage'),
+      btnMapHide: $('btnMapHide'),
+      btnMapShow: $('btnMapShow'),
       menuBest: $('menuBest'),
       endScore: $('endScore'),
       endRank: $('endRank'),
@@ -498,7 +503,7 @@
       spawnEnemy(type, pos.x, pos.y, i === 0 ? 0 : G.rand(0, 0.8));
     }
     // 小 Boss
-    const miniPos = findSpawn(180, true);
+    const miniPos = findSpawn(180, true, 9);
     spawnMiniBoss(conf.mini, miniPos.x, miniPos.y);
 
     Game.state = 'playing';
@@ -511,20 +516,27 @@
     Sfx.play('select');
   }
 
-  function findSpawn(minDist, avoidStart) {
+  function findSpawn(minDist, avoidStart, radius) {
     const w = Game.world;
     const p = Game.player;
-    for (let i = 0; i < 200; i++) {
+    // 刷怪必须留出半径余量，否则怪物会与桌椅/石柱重叠，一出生就动不了
+    const rr = Math.max(6.5, radius || 0);
+    const alive = Game.enemies.filter((e) => !e.dying);
+    for (let i = 0; i < 400; i++) {
       const room = G.pick(w.rooms);
       const tx = G.randInt(room.x + 1, room.x + room.w - 2);
       const ty = G.randInt(room.y + 1, room.y + room.h - 2);
       const x = tx * 8 + 4;
       const y = ty * 8 + 4;
       if (Level.solidTile(x, y)) continue;
+      if (!Level.freeAt(x, y, rr)) continue;
       if (avoidStart && Math.hypot(x - p.x, y - p.y) < minDist) continue;
+      if (alive.some((e) => Math.hypot(x - e.x, y - e.y) < e.r + rr + 4)) continue;
       return { x, y };
     }
-    return { x: w.bossSpot.x + G.rand(-20, 20), y: w.bossSpot.y + G.rand(-20, 20) };
+    // 兜底：在首领出生点附近找一块真正能站的地方
+    const spot = Level.findFreeSpot(w.bossSpot.x, w.bossSpot.y, rr, 6);
+    return spot || { x: w.bossSpot.x, y: w.bossSpot.y };
   }
 
   /* ================= 敌人 ================= */
@@ -1530,6 +1542,10 @@
       e.hitCd = Math.max(0, e.hitCd - dt);
       e.atkCd = Math.max(0, e.atkCd - dt);
 
+      // 无论是否苏醒：只要与实心格重叠（刷怪 / 击退 / 家具边缘）就先挪出，
+      // 否则每个方向都会被判成撞墙，怪物会永久卡死。幽灵本身穿墙，不处理。
+      if (!(e.type === 'ghost' && !e.mini && !e.boss) && !Level.freeAt(e.x, e.y, e.r)) resolveOverlap(e);
+
       const dx = p.x - e.x;
       const dy = p.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -1556,6 +1572,9 @@
         }
       }
       if (!p.alive) continue;
+
+      // 防卡死看门狗：长时间既无法靠近玩家、也打不到玩家 ⇒ 视为卡死并重新投放
+      guardEnemyStuck(e, dt, d);
 
       // 击退
       if (Math.abs(e.kx) > 0.01 || Math.abs(e.ky) > 0.01) {
@@ -1623,7 +1642,7 @@
           // 靠近时瞬移
           if (d < 46 && e.hitCd <= 0) {
             e.hitCd = 6;
-            const pos = findSpawn(60, true);
+            const pos = findSpawn(60, true, e.r + 2);
             burst(e.x, e.y - 8, '#9cffc4', 14, 60);
             e.x = pos.x;
             e.y = pos.y;
@@ -1636,6 +1655,9 @@
       // 接触伤害
       if (d < e.r + p.r + 3 && e.hitCd <= 0 && p.inv <= 0) {
         e.hitCd = 0.85;
+        e.guardT = 0; // 能打到玩家 ⇒ 明确没卡死
+        e.guardD = d;
+        e.frozenT = 0;
         hurtPlayer(e.dmg, e.x, e.y);
       }
     }
@@ -1651,6 +1673,136 @@
       Game.clearT -= dt;
       if (Game.clearT <= 0) openSkillScreen();
     }
+  }
+
+  /** 把与实心格重叠的怪物就近挪到空位，返回是否成功 */
+  function resolveOverlap(e) {
+    const spot = Level.findFreeSpot(e.x, e.y, e.r + 0.5, e.r > 8 ? 7 : 4);
+    if (!spot) return false;
+    burst(e.x, e.y - 6, '#cfd8ff', 8, 40);
+    e.x = spot.x;
+    e.y = spot.y;
+    e.kx = 0;
+    e.ky = 0;
+    e.guardT = 0;
+    e.guardD = undefined;
+    e.guardX = e.x;
+    e.guardY = e.y;
+    return true;
+  }
+
+  /* 防卡死看门狗：怪物被桌椅/墙角夹住、或与玩家隔着障碍互相够不到时，
+     在确认「既不接近也打不到」后把它重新投放到玩家附近的可站立位置，
+     保证任何一层都不会出现无法清怪、无法结束的僵局 */
+  function guardEnemyStuck(e, dt, d) {
+    const p = Game.player;
+    if (e.boss || !p || !p.alive) return;
+
+    // 距离刷新纪录 ⇒ 仍在接近，正常
+    if (e.guardD === undefined || d < e.guardD - 8) {
+      e.guardD = d;
+      e.guardT = 0;
+    } else {
+      e.guardT = (e.guardT || 0) + dt;
+    }
+
+    // 与实心格重叠（刷怪 / 击退 / 家具边缘）⇒ 立刻就近挪出空位
+    if (!Level.freeAt(e.x, e.y, e.r) && resolveOverlap(e)) return;
+
+    // 远程怪只要能看见玩家就能开火；小 Boss 只要能看见玩家就能冲锋 / 弹环
+    if ((e.type === 'archer' || e.type === 'lich') && d < 190 && Level.los(e.x, e.y - 8, p.x, p.y - 7)) {
+      e.guardD = d;
+      e.guardT = 0;
+      return;
+    }
+    if (e.mini && d < 130 && Level.los(e.x, e.y - 6, p.x, p.y - 7)) {
+      e.guardD = d;
+      e.guardT = 0;
+      return;
+    }
+
+    // 每 0.5 秒统计净位移：原地反复蹭墙也算卡死
+    e.guardTick = (e.guardTick || 0) + dt;
+    if (e.guardTick >= 0.5) {
+      const moved = Math.hypot(
+        e.x - (e.guardX === undefined ? e.x : e.guardX),
+        e.y - (e.guardY === undefined ? e.y : e.guardY)
+      );
+      e.frozenT = moved < 2.5 ? (e.frozenT || 0) + e.guardTick : 0;
+      e.guardX = e.x;
+      e.guardY = e.y;
+      e.guardTick = 0;
+    }
+
+    const hard = e.mini ? 10 : 8;
+    // 三种才算"卡死"：原地蹭墙 / 隔着障碍看不到也够不到 / 长时间毫无进展
+    const frozen = e.guardT > hard && (e.frozenT || 0) > 2.4;
+    const blind = e.guardT > hard + 2 && d > 44 && !Level.los(e.x, e.y - 8, p.x, p.y - 7);
+    if (frozen || blind || e.guardT > hard + 12) {
+      // 找不到合适落点时留到下一秒再试，避免每帧空跑 60 次随机
+      if (!relocateEnemy(e)) e.guardT = hard - 1;
+    }
+  }
+
+  /** 把卡死的敌人重新放到玩家附近：可站立、能互相看见、且与玩家连通 */
+  function relocateEnemy(e) {
+    const p = Game.player;
+    const w = Game.world;
+    if (!p || !p.alive || !w) return false;
+    const minGap = p.r + e.r + 10;
+    let spot = null;
+    for (let i = 0; i < 60 && !spot; i++) {
+      const a = G.rand(0, TAU);
+      const dist = G.rand(44, 96);
+      const x = p.x + Math.cos(a) * dist;
+      const y = p.y + Math.sin(a) * dist;
+      if (x < 10 || y < 10 || x > w.w * 8 - 10 || y > w.h * 8 - 10) continue;
+      if (!Level.freeAt(x, y, e.r + 1)) continue;
+      if (!Level.los(x, y - 6, p.x, p.y - 7)) continue;
+      if (G.Flow && G.Flow.flowDir && !G.Flow.flowDir(x, y)) continue;
+      spot = { x, y };
+    }
+    // 放宽条件再找一次：不要求视线与连通，但仍不能贴脸落在玩家身上
+    for (let i = 0; i < 80 && !spot; i++) {
+      const a = G.rand(0, TAU);
+      const dist = G.rand(38, 110);
+      const x = p.x + Math.cos(a) * dist;
+      const y = p.y + Math.sin(a) * dist;
+      if (x < 10 || y < 10 || x > w.w * 8 - 10 || y > w.h * 8 - 10) continue;
+      if (Math.hypot(x - p.x, y - p.y) < minGap) continue;
+      if (!Level.freeAt(x, y, e.r + 1)) continue;
+      spot = { x, y };
+    }
+    if (!spot) {
+      const cand = Level.findFreeSpot(p.x, p.y, e.r + 1, 6);
+      if (cand && Math.hypot(cand.x - p.x, cand.y - p.y) >= minGap * 0.7) spot = cand;
+    }
+    if (!spot) return false;
+    if (Math.hypot(spot.x - p.x, spot.y - p.y) < p.r + e.r + 4) return false;
+
+    burst(e.x, e.y - 6, '#b18cff', 14, 60);
+    ringFx(e.x, e.y - 6, 22, 'rgba(177,140,255,.55)', 0.32);
+    e.x = spot.x;
+    e.y = spot.y;
+    e.kx = 0;
+    e.ky = 0;
+    e.stuckT = 0;
+    e.noProgT = 0;
+    e.hugT = 0;
+    e.flankT = 0;
+    e.oscT = 0;
+    e.guardT = 0;
+    e.frozenT = 0;
+    e.guardTick = 0;
+    e.guardX = e.x;
+    e.guardY = e.y;
+    e.awake = true;
+    e.gaveUp = false;
+    e.bestD = Math.hypot(p.x - e.x, p.y - e.y);
+    e.guardD = e.bestD;
+    burst(e.x, e.y - 6, '#b18cff', 14, 60);
+    ringFx(e.x, e.y - 6, 22, 'rgba(177,140,255,.55)', 0.32);
+    return true;
   }
 
   function moveToward(e, dx, dy, spd, dt, wobble, ghost, allowFlow) {
@@ -1913,7 +2065,8 @@
       for (let i = 0; i < 3; i++) e.act.spots.push({ t: 0.45 + i * 0.3, done: false });
     }
     if (name === 'blink') {
-      const spot = findSpawn(70, true);
+      // 瞬移落点必须能容纳 Boss 体积，否则会卡在石柱边上
+      const spot = findSpawn(70, true, e.r + 3);
       burst(e.x, e.y - 12, '#b18cff', 20, 70);
       e.x = spot.x;
       e.y = spot.y;
@@ -2529,9 +2682,181 @@
     }
   }
 
+  /* ================= 小地图 ================= */
+
+  // 小地图只做"看路 + 追首领"：地板亮色块、玩家青点、首领红点（随瞬移实时刷新）
+  const MAP_KEY = 'school_dungeon_minimap_v1';
+  const mm = { on: true, baked: null, bakedFor: null };
+
+  function readMapPref() {
+    try {
+      return localStorage.getItem(MAP_KEY) !== 'off';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function writeMapPref(on) {
+    try {
+      localStorage.setItem(MAP_KEY, on ? 'on' : 'off');
+    } catch (e) {
+      /* 本地存储不可用时仅本次生效，不影响游戏 */
+    }
+  }
+
+  function setMapVisible(on, announce) {
+    mm.on = !!on;
+    writeMapPref(mm.on);
+    if (els.minimap) els.minimap.classList.toggle('hidden', !mm.on);
+    if (els.btnMapShow) els.btnMapShow.classList.toggle('hidden', mm.on);
+    if (mm.on) drawMinimap();
+    if (announce) toast(mm.on ? '小地图已开启（N 可关闭）' : '小地图已关闭（N 可重新开启）');
+  }
+
+  function hexRgb(hex, fallback) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return fallback;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  /** 把关卡地板烘成 1 格 1 像素的小图；墙与家具留空，一眼看出可走区域 */
+  function bakeMinimap(world) {
+    const c = document.createElement('canvas');
+    c.width = world.w;
+    c.height = world.h;
+    const g = c.getContext('2d');
+    if (!g) return c;
+    const base = hexRgb(world.theme && world.theme.floorA, [64, 62, 56]);
+    const r = Math.round(base[0] * 0.45 + 214 * 0.55);
+    const gr = Math.round(base[1] * 0.45 + 206 * 0.55);
+    const b = Math.round(base[2] * 0.45 + 182 * 0.55);
+    const img = g.createImageData(world.w, world.h);
+    const data = img.data;
+    for (let y = 0; y < world.h; y++) {
+      for (let x = 0; x < world.w; x++) {
+        if (world.tiles[y * world.w + x] === 1) continue;
+        const i = (y * world.w + x) * 4;
+        data[i] = r;
+        data[i + 1] = gr;
+        data[i + 2] = b;
+        data[i + 3] = 150;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function drawMinimap() {
+    if (!mm.on) return;
+    const cvs = els.minimapCv;
+    const world = Game.world;
+    if (!cvs || !cvs.getContext || !world) return;
+    const g = cvs.getContext('2d');
+    if (!g) return;
+    if (mm.bakedFor !== world) {
+      mm.baked = bakeMinimap(world);
+      mm.bakedFor = world;
+    }
+
+    const CW = cvs.width;
+    const CH = cvs.height;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, CW, CH);
+    g.fillStyle = 'rgba(5,8,13,.9)';
+    g.fillRect(0, 0, CW, CH);
+
+    // 等比铺满，四周留一点边
+    const pad = 6;
+    const sc = Math.min((CW - pad * 2) / world.w, (CH - pad * 2) / world.h);
+    const mw = world.w * sc;
+    const mh = world.h * sc;
+    const ox = (CW - mw) / 2;
+    const oy = (CH - mh) / 2;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(mm.baked, ox, oy, mw, mh);
+    g.strokeStyle = 'rgba(242,200,121,.2)';
+    g.lineWidth = 1;
+    g.strokeRect(ox + 0.5, oy + 0.5, mw - 1, mh - 1);
+
+    const kx = mw / (world.w * 8);
+    const ky = mh / (world.h * 8);
+    const mx = (x) => ox + x * kx;
+    const my = (y) => oy + y * ky;
+    const t = performance.now() / 1000;
+
+    // 小 Boss：橙色小点
+    const mini = Game.enemies.find((e) => e.mini && !e.dying);
+    if (mini) {
+      g.fillStyle = '#ffb066';
+      g.beginPath();
+      g.arc(mx(mini.x), my(mini.y), 4, 0, TAU);
+      g.fill();
+    }
+
+    // 大 Boss：红点 + 脉冲光环，瞬移后立即跟着移动
+    const boss = Game.boss && !Game.boss.dying ? Game.boss : null;
+    if (boss) {
+      const bx = mx(boss.x);
+      const by = my(boss.y);
+      const pulse = (t % 1.1) / 1.1;
+      g.strokeStyle = 'rgba(255,77,77,' + (0.7 * (1 - pulse)).toFixed(3) + ')';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(bx, by, 6 + pulse * 12, 0, TAU);
+      g.stroke();
+      g.fillStyle = 'rgba(255,77,77,.3)';
+      g.beginPath();
+      g.arc(bx, by, 9, 0, TAU);
+      g.fill();
+      g.fillStyle = '#ff4d4d';
+      g.beginPath();
+      g.arc(bx, by, 6, 0, TAU);
+      g.fill();
+      g.fillStyle = '#ffe3e3';
+      g.beginPath();
+      g.arc(bx, by, 2.2, 0, TAU);
+      g.fill();
+    } else if (world.bossSpot) {
+      // 首领还没登场：用暗红空心标记它的战场位置，不打扰画面
+      const bx = mx(world.bossSpot.x);
+      const by = my(world.bossSpot.y);
+      g.strokeStyle = 'rgba(255,77,77,.55)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(bx, by, 6, 0, TAU);
+      g.stroke();
+      g.fillStyle = 'rgba(255,77,77,.55)';
+      g.beginPath();
+      g.arc(bx, by, 2.6, 0, TAU);
+      g.fill();
+    }
+
+    // 玩家：青点
+    const p = Game.player;
+    if (p && p.alive) {
+      const px = mx(p.x);
+      const py = my(p.y);
+      g.strokeStyle = 'rgba(143,227,255,.45)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(px, py, 7, 0, TAU);
+      g.stroke();
+      g.fillStyle = '#8fe3ff';
+      g.beginPath();
+      g.arc(px, py, 5, 0, TAU);
+      g.fill();
+      g.fillStyle = '#f4fcff';
+      g.beginPath();
+      g.arc(px, py, 2, 0, TAU);
+      g.fill();
+    }
+  }
+
   function updateStageHud() {
     const conf = Level.LEVELS[Game.level - 1];
     els.stageName.textContent = conf.stage;
+    if (els.mmStage) els.mmStage.textContent = conf.stage;
     updateQuest();
     const p = Game.player;
     els.hintTxt.textContent = WEAPONS[p.weapon].tip + ' · ' + G.controlsText(3);
@@ -3009,6 +3334,8 @@
       $('btnMute').textContent = Sfx.muted ? '×' : '♪';
       toast(Sfx.muted ? '已静音' : '已开启声音');
     });
+    $('btnMapHide').addEventListener('click', () => setMapVisible(false, true));
+    $('btnMapShow').addEventListener('click', () => setMapVisible(true, true));
   }
 
   function onKey(e) {
@@ -3031,6 +3358,9 @@
     if (e.code === 'KeyB') {
       cycleTrack();
       return;
+    }
+    if (e.code === 'KeyN' && (Game.state === 'playing' || Game.state === 'paused' || Game.state === 'dying')) {
+      setMapVisible(!mm.on, true);
     }
   }
 
@@ -3075,6 +3405,7 @@
     } else if (Game.world && (Game.state === 'playing' || Game.state === 'dying' || Game.state === 'paused')) {
       render();
     }
+    if (Game.state === 'playing' || Game.state === 'dying' || Game.state === 'paused') drawMinimap();
     Input.endFrame();
   }
 
@@ -3098,6 +3429,7 @@
   function boot() {
     cacheEls();
     resize();
+    setMapVisible(readMapPref(), false);
     Input.attach(cv);
     initMenu();
     Game.state = 'menu';

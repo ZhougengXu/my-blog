@@ -203,6 +203,93 @@ html, body {
 .ic:hover { background: rgba(242, 200, 121, .12); }
 .ic.track { width: auto; min-width: 54px; padding: 0 5px; font-size: 9px; }
 
+/* ---- 右上角实时小地图 ---- */
+.minimap {
+  position: absolute;
+  top: 48px;
+  right: 16px;
+  width: 162px;
+  padding: 4px 6px 3px;
+  background: linear-gradient(180deg, rgba(10, 13, 20, .9), rgba(6, 9, 14, .94));
+  border: 1px solid rgba(242, 200, 121, .2);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  pointer-events: auto;
+}
+.mm-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  letter-spacing: .12em;
+  color: var(--dim);
+  margin-bottom: 3px;
+}
+.mm-head em {
+  font-style: normal;
+  color: var(--gold);
+  opacity: .85;
+  letter-spacing: .04em;
+}
+.mm-close {
+  margin-left: auto;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1px solid rgba(242, 200, 121, .2);
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.mm-close:hover { color: var(--ink); border-color: rgba(242, 200, 121, .5); }
+.minimap canvas {
+  display: block;
+  width: 148px;
+  height: 88px;
+  image-rendering: pixelated;
+  border-radius: 2px;
+}
+.mm-legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 3px;
+  font-size: 8px;
+  color: rgba(152, 160, 179, .85);
+  letter-spacing: .06em;
+}
+.mm-legend .mm-key { margin-left: auto; opacity: .7; }
+.mdot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  margin-right: 3px;
+  vertical-align: middle;
+}
+.mdot.boss { background: #ff4d4d; box-shadow: 0 0 4px #ff4d4d; }
+.mdot.me { background: #8fe3ff; box-shadow: 0 0 4px #8fe3ff; }
+.map-show {
+  position: absolute;
+  top: 48px;
+  right: 16px;
+  padding: 4px 8px;
+  font-size: 9px;
+  letter-spacing: .1em;
+  background: rgba(8, 11, 17, .85);
+  border: 1px solid rgba(242, 200, 121, .22);
+  color: var(--gold);
+  border-radius: 2px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.map-show:hover { background: rgba(242, 200, 121, .12); }
+
 .hud-skills {
   position: absolute;
   right: 16px;

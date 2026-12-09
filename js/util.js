@@ -42,6 +42,7 @@
     { key: 'E', text: '副技能' },
     { key: 'P', text: '暂停' },
     { key: 'B', text: '切歌' },
+    { key: 'N', text: '小地图' },
   ];
   G.controlsHtml = () => G.CONTROLS.map((c) => '<b>' + c.key + '</b> ' + c.text).join(' · ');
   G.controlsText = (count) =>
