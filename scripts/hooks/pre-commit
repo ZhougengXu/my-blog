@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+echo "[pre-commit] running scripts/check-rules.js ..."
+node scripts/check-rules.js
+
+echo "[pre-commit] running npm run gate ..."
+npm run gate
