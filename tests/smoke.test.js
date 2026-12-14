@@ -50,3 +50,12 @@ test('S4 失败路径：空/非法入参被校验并回落，不抛异常出空�
   assert.equal(res.stored, true);
   assert.ok(warnings.some((w) => /invalid run/.test(w)));
 });
+
+test('S5 失败路径：JSON 语法损坏 -> 单键备份并重置提示，不静默失败', () => {
+  const { G, localStorage } = loadGame({ [KEY]: '{broken_json' });
+  const board = G.Board.load();
+  assert.equal(board.runs.length, 0);
+  assert.match(G.Board.consumeResetNotice(), /结构损坏/);
+  assert.equal(localStorage.getItem(KEY + '_backup'), '{broken_json');
+  assert.equal(localStorage.getItem(KEY), null);
+});

@@ -89,6 +89,9 @@
         wins: legacy ? runs.filter((r) => r.win).length : num(d.wins, 0),
       };
     } catch (err) {
+      resetNotice = '存档结构损坏，已重置';
+      try { localStorage.setItem(BACKUP_KEY, raw); } catch (e2) {}
+      try { localStorage.removeItem(KEY); } catch (e2) {}
       return null;
     }
   }

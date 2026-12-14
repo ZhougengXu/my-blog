@@ -18,7 +18,7 @@
 - `total`：累计总局数；`isBest`：是否历史第一；`stored`：是否写入成功。
 
 失败：`localStorage` 不可写时 `stored=false`，`entry` 照常返回但不入库，提示「本地存储不可用，本局成绩未能保存」。
-版本不符时备份原数据并重置，提示「存档版本不兼容，已重置」。同一局由 `scoreSaved` 防重复入账。
+版本不符或 JSON 语法损坏时将原数据备份至单一备份键 `school_dungeon_board_v1_backup` 并清除损坏键，分别提示「存档版本不兼容，已重置」或「存档结构损坏，已重置」。同一局由 `scoreSaved` 防重复入账。
 
 ## 2. gdtool — 本地只读工具
 
