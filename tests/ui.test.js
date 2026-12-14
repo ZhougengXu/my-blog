@@ -79,4 +79,7 @@ test('U3 窄屏防溢出、二次确认与小地图控件齐全', () => {
   }
   assert.ok(css.includes('minmax(0, 1fr)'), 'style.css 缺少网格防溢出 minmax(0, 1fr)');
   assert.ok(css.includes(':focus-visible'), 'style.css 缺少键盘焦点样式 :focus-visible');
+  const { G } = require('./harness').loadGame();
+  assert.ok(G.controlsHtml().includes('M'), 'G.CONTROLS 缺少 M 静音快捷键');
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs/assets-license.md')), '缺少素材来源清单 docs/assets-license.md');
 });

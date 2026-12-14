@@ -41,6 +41,7 @@
     { key: 'Q', text: '主技能' },
     { key: 'E', text: '副技能' },
     { key: 'P', text: '暂停' },
+    { key: 'M', text: '静音' },
     { key: 'B', text: '切歌' },
     { key: 'N', text: '小地图' },
   ];
