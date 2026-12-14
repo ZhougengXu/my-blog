@@ -1,6 +1,6 @@
 # CONTEXT.md · VC09 教学楼地牢（项目上下文）
 
-> 更新日期：2026-12-09
+> 更新日期：2026-12-15
 > 用途：新开对话时只需让助手读本文件，即可判断项目做到哪一步、边界在哪里。
 > 维护人：郑润钿（逻辑与联络）、周耿旭（内容与装配）。
 
@@ -17,8 +17,8 @@
 - 主路径已打通：开始界面 → 选武器 → 战斗（移动/射击/冲刺/技能）→ 清怪进商店 → 下一层 → Boss → 结算 → 本地排行榜；另有暂停、重开、返回主菜单。
 - 技术栈：原生 HTML5 + JavaScript，无构建步骤。核心文件：`index.html`、`css/style.css`、`js/util.js`（工具/输入/音效）、`js/art.js`（角色美术与精灵表）、`js/level.js`（关卡生成与贴图）、`js/flowfield.js`（寻路）、`js/leaderboard.js`（成绩与榜单）、`js/game.js`（主逻辑）。
 - 持久化：仅 `localStorage` 键 `school_dungeon_board_v1`；有版本/结构校验、备份与 `stored=false` 失败返回；同一局由 `scoreSaved` 防重复入账。
-- 测试与工具：`tests/`（Node 内置 `node:test`，零第三方依赖）、`tools/gdtool.js`、`tools/registry.json`、`tools/call-log.jsonl`、`docs/contract.json`、`docs/api.md`；`package.json` 提供 `npm test`、`npm run test:smoke`、`npm run test:contract`。
-- 已验证：9 条测试全通过（冒烟 4、UI 装配 2、契约 3），U1 另核对 15 个音效文件存在。工具实际用 4 类失败：OUT_OF_RANGE、FORBIDDEN_PATH、OUT_OF_SCOPE、UNKNOWN_OP；`docs/contract.json` 的 `failureKinds` 共 7 类，另含 STORAGE_UNAVAILABLE、VERSION_MISMATCH、INVALID_INPUT。
+- 测试、工具与门禁：`tests/`（Node 内置 `node:test`，零第三方依赖）、`tools/gdtool.js`、`tools/registry.json`、`tools/call-log.jsonl`、`docs/contract.json`、`docs/api.md`、`docs/assets-license.md`、`AGENTS.md`、`README.md`、`scripts/check-rules.js`、`scripts/gate.js`、`scripts/hooks/pre-commit`；`package.json` 提供 `npm test`、`npm run test:smoke`、`npm run test:contract`、`npm run check:rules`、`npm run gate`、`npm run hooks:install`。
+- 已验证：12 条测试全通过（冒烟 S1–S6 共 6 条、UI 装配 U1–U3 共 3 条、契约 C1–C3 共 3 条），质量门禁 `npm run gate` 5/5 全绿。工具实际用 4 类失败：OUT_OF_RANGE、FORBIDDEN_PATH、OUT_OF_SCOPE、UNKNOWN_OP；`docs/contract.json` 的 `failureKinds` 共 7 类，另含 STORAGE_UNAVAILABLE、VERSION_MISMATCH、INVALID_INPUT。
 - 音乐与音效：5 首本地 BGM（`assets/bgm-1..5.m4a`，`G.BGM_TRACKS` 随关卡切换，`btnTrack`/`btnTrackMenu`/`B` 循环选曲，静音同步）；15 个本地 wav（`assets/sfx/*.wav`，`G.SFX_FILES` 登记，`Sfx.initSfx()` 为每个事件备 3 个 `Audio`，缺失回退合成音）。
 - 美术素材：`assets/art/` 下 6 种小怪、5 个 Boss（各 6 帧）、5 套主题瓦片、12 件家具与 6 种石墩、4 把武器（32×32，握持点 (10,16)）；`js/art.js`/`js/level.js` 优先用图，失败回退程序化绘制，图片就绪后重烘焙地图。
 - 男女主角：`#genderPick` 的 `data-gender` 切换，`A.setHeroGender()` 换表，仅改外观与档案文案；`assets/hero.png`、`assets/hero-female.png` 均 832×1344（13×21 格，每格 64），女图缺失回退男角色。女图由 `assets/art/build-hero.py` 从 `assets/art/source/hero-female-raw.png` 生成（零依赖、可复现）；眼睛按游戏 23 像素采样网格重画为 4 像素宽像素眼（左 28–31 列、右 34–37 列；33 行睫毛，34–36 行依次为眼白+青虹膜 `#57cee4`、眼白+瞳孔、眼白+虹膜），游戏内稳定为「青-肤色-青」两点，44 像素立绘可见眼白、虹膜、瞳孔的层次。
