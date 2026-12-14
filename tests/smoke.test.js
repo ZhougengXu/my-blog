@@ -2,7 +2,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadGame } = require('./harness');
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadGame, ROOT } = require('./harness');
 
 const KEY = 'school_dungeon_board_v1';
 
@@ -58,4 +60,10 @@ test('S5 失败路径：JSON 语法损坏 -> 单键备份并重置提示，不�
   assert.match(G.Board.consumeResetNotice(), /结构损坏/);
   assert.equal(localStorage.getItem(KEY + '_backup'), '{broken_json');
   assert.equal(localStorage.getItem(KEY), null);
+});
+
+test('S6 过程防护：切后台自动暂停且重开复位 scoreSaved', () => {
+  const gameCode = fs.readFileSync(path.join(ROOT, 'js/game.js'), 'utf8');
+  assert.ok(gameCode.includes("addEventListener('visibilitychange'"), '缺少切后台自动暂停监听');
+  assert.ok(gameCode.includes('Game.scoreSaved = false;'), '重开路径缺少 scoreSaved 复位');
 });

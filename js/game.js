@@ -3354,6 +3354,7 @@
     if (e.code === 'KeyM') {
       Sfx.setMuted(!Sfx.muted);
       $('btnMute').textContent = Sfx.muted ? '×' : '♪';
+      toast(Sfx.muted ? '已静音' : '已开启声音');
     }
     if (e.code === 'KeyB') {
       cycleTrack();
@@ -3425,6 +3426,9 @@
 
   window.addEventListener('resize', resize);
   window.addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && Game.state === 'playing') pauseGame();
+  });
 
   function boot() {
     cacheEls();
