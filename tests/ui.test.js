@@ -71,3 +71,12 @@ test('U2 失败路径：非法武器/缺图静默回落，不抛错', () => {
   assert.ok(G.controlsHtml().includes('WASD'));
   assert.ok(util.includes('G.CONTROLS'));
 });
+
+test('U3 窄屏防溢出、二次确认与小地图控件齐全', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+  for (const id of ['btnClearYes', 'btnClearNo', 'minimap', 'btnMapHide', 'btnMapShow']) {
+    assert.ok(html.includes('id="' + id + '"'), 'index.html 缺少控件 ' + id);
+  }
+  assert.ok(css.includes('minmax(0, 1fr)'), 'style.css 缺少网格防溢出 minmax(0, 1fr)');
+  assert.ok(css.includes(':focus-visible'), 'style.css 缺少键盘焦点样式 :focus-visible');
+});

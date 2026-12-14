@@ -556,12 +556,13 @@ h2 {
 /* skill select */
 .skill-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 14px 0;
 }
 .skcard {
   position: relative;
+  min-width: 0;
   text-align: left;
   padding: 10px 11px;
   background: rgba(255, 255, 255, .022);
@@ -842,11 +843,12 @@ h2 {
   padding: 6px 0 2px; border-bottom: 1px dashed rgba(79, 214, 196, .2);
 }
 .passive-grid {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
   max-height: 208px; overflow-y: auto; padding-right: 4px; margin-bottom: 12px;
 }
 .pcard {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-width: 0;
   padding: 8px 10px;
   background: rgba(255, 255, 255, .022);
   border: 1px solid rgba(255, 255, 255, .08);
@@ -868,6 +870,11 @@ h2 {
 .pbuy:hover:not(:disabled) { background: linear-gradient(180deg, #ffd98f, #e0b25c); box-shadow: 0 0 14px rgba(242, 200, 121, .3); }
 .pbuy:disabled { background: rgba(255, 255, 255, .06); color: #7d8595; border-color: rgba(255, 255, 255, .12); cursor: default; }
 .chip.gold b { color: var(--gold); }
+.btn:focus-visible, .pbuy:focus-visible, .wcard:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 
 /* ===== 职业被动常驻面板（HUD 左下角） ===== */
 .passive-hud {
