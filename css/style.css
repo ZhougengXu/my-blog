@@ -870,7 +870,7 @@ h2 {
 .pbuy:hover:not(:disabled) { background: linear-gradient(180deg, #ffd98f, #e0b25c); box-shadow: 0 0 14px rgba(242, 200, 121, .3); }
 .pbuy:disabled { background: rgba(255, 255, 255, .06); color: #7d8595; border-color: rgba(255, 255, 255, .12); cursor: default; }
 .chip.gold b { color: var(--gold); }
-.btn:focus-visible, .pbuy:focus-visible, .wcard:focus-visible {
+.btn:focus-visible, .pbuy:focus-visible, .wcard:focus-visible, .skcard:focus-visible, .gbtn:focus-visible, .ic:focus-visible, .mm-close:focus-visible, .map-show:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }

@@ -22,7 +22,7 @@ function fail(rule, file, msg) {
 
 function listTrackedFiles() {
   try {
-    const out = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' });
+    const out = execFileSync('git', ['-c', 'core.quotepath=false', 'ls-files'], { cwd: ROOT, encoding: 'utf8' });
     return out.split(/\r?\n/).filter(Boolean);
   } catch (err) {
     return [];
@@ -31,7 +31,7 @@ function listTrackedFiles() {
 
 function listStagedFiles() {
   try {
-    const out = execFileSync('git', ['diff', '--cached', '--name-only'], { cwd: ROOT, encoding: 'utf8' });
+    const out = execFileSync('git', ['-c', 'core.quotepath=false', 'diff', '--cached', '--name-only'], { cwd: ROOT, encoding: 'utf8' });
     return out.split(/\r?\n/).filter(Boolean);
   } catch (err) {
     return [];
@@ -84,15 +84,24 @@ for (const [rel, ids] of REQUIRED_TESTS) {
   }
   const text = fs.readFileSync(full, 'utf8');
   const lines = text.split(/\r?\n/);
+  const activeLines = [];
   lines.forEach((line, idx) => {
-    if (/\b(?:test|it|describe)\s*\.\s*(?:only|skip)\b/.test(line) || /\{\s*(?:only|skip)\s*:\s*true\s*\}/.test(line)) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) return;
+    activeLines.push(line);
+    if (
+      /\b(?:test|it|describe)\s*\.\s*(?:only|skip)\b/.test(line) ||
+      /\{\s*(?:only|skip)\s*:/.test(line) ||
+      /\bt\.skip\s*\(/.test(line)
+    ) {
       fail('R2', `${rel}:${idx + 1}`, '禁止使用 .only / .skip 绕过测试用例');
     }
   });
+  const activeText = activeLines.join('\n');
   for (const id of ids) {
-    const re = new RegExp(`test\\s*\\(\\s*['"\`]${id}\\b`);
-    if (!re.test(text)) {
-      fail('R2', rel, `缺少既有核心用例 ${id}（禁止删除已有测试）`);
+    const re = new RegExp(`^\\s*test\\s*\\(\\s*['"\`]${id}\\b`, 'm');
+    if (!re.test(activeText)) {
+      fail('R2', rel, `缺少既有核心用例 ${id}（禁止删除或注释已有测试）`);
     }
   }
 }
@@ -130,8 +139,8 @@ try {
 }
 
 const SECRET_PATTERNS = [
-  { re: /\b(?:sk|ghp|gho|AIza)[-_A-Za-z0-9]{16,}\b/, label: '疑似真实令牌/密钥前缀' },
-  { re: /(?:API_KEY|SECRET_KEY|ACCESS_TOKEN|PRIVATE_KEY)\s*[:=]\s*['"][^'"]{8,}['"]/, label: '疑似硬编码密钥赋值' },
+  { re: /\b(?:sk-|ghp_|gho_|AIza)[-_A-Za-z0-9]{16,}\b/, label: '疑似真实令牌/密钥前缀' },
+  { re: /(?:API_KEY|SECRET_KEY|ACCESS_TOKEN|PRIVATE_KEY|PASSWORD)\s*[:=]\s*['"][^'"]{8,}['"]/i, label: '疑似硬编码密钥或口令赋值' },
   { re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, label: '疑似私钥内容' },
 ];
 
@@ -186,13 +195,20 @@ if (fs.existsSync(cssPath)) {
   });
 }
 
-/* R4: 逻辑侧防历史错拼键 won 传入 Board.submit */
+/* R4: 逻辑侧防历史错拼键 won 传入 Board.submit，以及动态按钮 data-kid 错拼 */
 const gamePath = path.join(ROOT, 'js/game.js');
 if (fs.existsSync(gamePath)) {
   const gameText = fs.readFileSync(gamePath, 'utf8');
-  const m = /Board\.submit\s*\(\s*\{[\s\S]*?\}\s*\)/.exec(gameText);
-  if (m && /\bwon\s*:/.test(m[0])) {
-    fail('R4', 'js/game.js', 'Board.submit 入参检测到历史错拼键 "won"，应为 "win"');
+  const gameLines = gameText.split(/\r?\n/);
+  gameLines.forEach((line, idx) => {
+    if (/\bdata-kid\s*=/.test(line)) {
+      fail('R4', `js/game.js:${idx + 1}`, '检测到历史错拼属性 "data-kid"，应为 "data-kind"');
+    }
+  });
+  for (const m of gameText.matchAll(/Board\.submit\s*\(\s*\{[\s\S]*?\}\s*\)/g)) {
+    if (/\bwon\s*:/.test(m[0])) {
+      fail('R4', 'js/game.js', 'Board.submit 入参检测到历史错拼键 "won"，应为 "win"');
+    }
   }
 }
 

@@ -3351,7 +3351,7 @@
       if (Game.state === 'playing') pauseGame();
       else if (Game.state === 'paused') resumeGame();
     }
-    if (e.code === 'KeyM') {
+    if (e.code === 'KeyM' && !e.repeat) {
       Sfx.setMuted(!Sfx.muted);
       $('btnMute').textContent = Sfx.muted ? '×' : '♪';
       toast(Sfx.muted ? '已静音' : '已开启声音');
