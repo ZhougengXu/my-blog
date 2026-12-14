@@ -687,7 +687,7 @@
     Game.flowT -= dt;
     if (Game.flowT <= 0 && Game.player) {
       Game.flowT = 0.35;
-      G.Flow.computeFlow(Game.player.x, Game.player.y);
+      if (G.Flow && G.Flow.computeFlow) G.Flow.computeFlow(Game.player.x, Game.player.y);
     }
     if (!Game.bossRoomActive || Game.state !== 'playing') return;
     updateHazards(dt);
