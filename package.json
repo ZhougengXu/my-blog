@@ -1,6 +1,6 @@
 {
   "name": "school-dungeon-qa",
-  "version": "1.0.0",
+  "version": "1.0.6",
   "private": true,
   "description": "VC09 教学楼地牢 · 零第三方依赖质量门禁与测试（仅用 Node 内置模块）",
   "scripts": {
