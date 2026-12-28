@@ -19,3 +19,8 @@
 
 # 游戏音效为小体积素材，随仓库分发
 !assets/sfx/*.wav
+
+# 本地编辑器缓存与临时截图
+.impeccable/
+__MACOSX/
+游戏游玩*.png
